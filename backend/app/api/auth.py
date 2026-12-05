@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from app.api.deps import CurrentUser, SessionDep
 from app.api.workspaces import MyWorkspaceOut, UserOut, _mine
+from app.auth import google
 from app.auth import service as auth
 from app.config import get_settings
 from app.services import workspaces
+from app.services.errors import NotFound, Unauthenticated
 
 router = APIRouter(tags=["auth"])
 
@@ -42,8 +45,7 @@ def client_ip(request: Request) -> str:
 
 @router.get("/auth/config", response_model=AuthConfig)
 async def auth_config():
-    s = get_settings()
-    return AuthConfig(google_enabled=bool(s.google_client_id and s.google_client_secret))
+    return AuthConfig(google_enabled=google.enabled())
 
 
 @router.post("/auth/magic-link", status_code=202)
@@ -86,3 +88,54 @@ async def update_me(body: MePatch, user: CurrentUser, session: SessionDep):
     user.name = body.name.strip()
     await session.commit()
     return user
+
+
+# ------------------------------------------------------------------ Google
+
+
+@router.get("/auth/google/start")
+async def google_start(next: str | None = None):
+    if not google.enabled():
+        raise NotFound("Google sign-in is not configured")
+    url, state_cookie = google.start(auth.safe_next(next))
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(
+        google.STATE_COOKIE,
+        state_cookie,
+        max_age=google.STATE_TTL,
+        httponly=True,
+        samesite="lax",
+        secure=get_settings().public_url.startswith("https://"),
+        path="/api/auth/google",
+    )
+    return response
+
+
+@router.get("/auth/google/callback")
+async def google_callback(
+    request: Request,
+    session: SessionDep,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+):
+    web = get_settings().web_url
+    if error or not code:
+        return RedirectResponse(f"{web}/login?error=google_cancelled", status_code=302)
+    try:
+        claims, next_path = await google.complete(
+            code, state or "", request.cookies.get(google.STATE_COOKIE)
+        )
+    except Unauthenticated:
+        return RedirectResponse(f"{web}/login?error=google_failed", status_code=302)
+    user = await auth.find_or_create_user(session, claims["email"], claims.get("name", ""))
+    if claims.get("picture") and not user.avatar_url:
+        user.avatar_url = claims["picture"]
+    token = await auth.create_session(
+        session, user, user_agent=request.headers.get("user-agent", ""), ip=client_ip(request)
+    )
+    await session.commit()
+    response = RedirectResponse(f"{web}{next_path}", status_code=302)
+    response.set_cookie(value=token, **auth.cookie_params())
+    response.delete_cookie(google.STATE_COOKIE, path="/api/auth/google")
+    return response
