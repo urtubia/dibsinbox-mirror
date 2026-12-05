@@ -5,6 +5,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://dibs:dibs@localhost:5433/dibsinbox_test"
 )
 os.environ["APP_ENV"] = "test"
+os.environ["RUN_BACKGROUND_JOBS"] = "false"
 
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402

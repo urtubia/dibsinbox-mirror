@@ -64,3 +64,19 @@ def ctx_for(
             oauth_client_id=oauth_client_id,
         ),
     )
+
+
+async def deliver_email(db, mailbox: Mailbox, **kw):
+    """Run a sample email through the real inbound pipeline; returns IngestResult."""
+    from app.email.local import LocalProvider
+    from app.email.samples import sample_raw_email
+    from app.services import inbound
+
+    kw.setdefault("message_id", f"<{uuid.uuid4().hex}@example.com>")
+    raw = sample_raw_email(to=mailbox.inbound_address, **kw)
+    provider = LocalProvider()
+    payload = {"raw": raw, "recipients": [mailbox.inbound_address]}
+    event_id, _ = await inbound.store_event(
+        db, provider.name, provider.dedupe_key(payload), payload
+    )
+    return await inbound.process_event(db, event_id, provider)

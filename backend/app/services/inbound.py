@@ -32,6 +32,7 @@ from app.services import threading as threads
 from app.services.activity import record_activity
 from app.services.context import Actor, Ctx
 from app.services.numbering import next_conversation_number
+from app.services.text import make_preview
 
 log = logging.getLogger(__name__)
 
@@ -218,6 +219,7 @@ async def ingest(ctx: Ctx, mailbox: Mailbox, email: InboundEmail) -> IngestResul
     )
     session.add(message)
     await session.flush()
+    conversation.preview = make_preview(message.body_stripped)
 
     if email.attachments:
         await attachments.store_inbound_attachments(ctx, message, email)

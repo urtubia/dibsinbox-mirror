@@ -69,6 +69,8 @@ class Conversation(UUIDPk, CreatedAt, UpdatedAt, Base):
     mailbox_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mailboxes.id", ondelete="CASCADE"))
     number: Mapped[int] = mapped_column(Integer)
     subject: Mapped[str] = mapped_column(String(1000), default="")
+    # Snippet of the latest customer/team message, for list views.
+    preview: Mapped[str] = mapped_column(String(300), default="", server_default="")
     status: Mapped[ConversationStatus] = mapped_column(
         str_enum(ConversationStatus), default=ConversationStatus.open
     )
@@ -132,8 +134,6 @@ class Message(UUIDPk, CreatedAt, UpdatedAt, Base):
     oauth_client_id: Mapped[str | None] = mapped_column(String(1000))
     error: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-    attachments: Mapped[list["Attachment"]] = relationship(lazy="raise")
 
     __table_args__ = (
         Index("ix_messages_conversation_created", "conversation_id", "created_at"),

@@ -1,7 +1,7 @@
 """Declarative base and shared column helpers."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 import uuid_utils
 from sqlalchemy import DateTime, MetaData, func
@@ -29,7 +29,13 @@ class UUIDPk:
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid7)
 
 
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
 class CreatedAt:
+    # Set by the app clock: Postgres now() is the *transaction* start time, so rows created in
+    # one transaction would tie and lose their order.
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), nullable=False
     )

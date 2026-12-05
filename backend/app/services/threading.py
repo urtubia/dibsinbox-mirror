@@ -72,7 +72,7 @@ async def find_conversation(ctx: Ctx, email: InboundEmail) -> Conversation | Non
                     Message.workspace_id == ctx.workspace_id,
                     Message.message_id_header.in_(candidates),
                 )
-                .order_by(Message.created_at.desc())
+                .order_by(Message.created_at.desc(), Message.id.desc())
                 .limit(1)
             )
         ).scalar_one_or_none()
@@ -109,7 +109,7 @@ async def outbound_threading(
                 Message.kind != MessageKind.note,
                 Message.state.in_([MessageState.received, MessageState.sent]),
             )
-            .order_by(Message.created_at.desc())
+            .order_by(Message.created_at.desc(), Message.id.desc())
             .limit(1)
         )
     ).scalar_one_or_none()
