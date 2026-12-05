@@ -4320,11 +4320,16 @@
      "google_enabled": {
       "type": "boolean",
       "title": "Google Enabled"
+     },
+     "mcp_url": {
+      "type": "string",
+      "title": "Mcp Url"
      }
     },
     "type": "object",
     "required": [
-     "google_enabled"
+     "google_enabled",
+     "mcp_url"
     ],
     "title": "AuthConfig"
    },

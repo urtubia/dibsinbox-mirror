@@ -15,12 +15,13 @@ connection may do. Everything Claude does is recorded in the activity log as
 
 **Draft first.** By default Claude can only *draft* replies. Teammates see the draft in the
 conversation ("Maya (via connected app)"), edit it if needed, and send it. To let Claude send
-directly, a workspace admin turns on **Allow sending from connected apps** in workspace
-settings; then reconnect and approve the *Send* permission. Turning the setting off again
+directly, a workspace admin turns on **Allow connected apps to send replies** in
+**Settings → Claude & connected apps**; then reconnect and approve the *Send* permission. Turning the setting off again
 takes effect immediately for existing connections.
 
 Connected apps never get admin rights (settings, mailboxes, members), whatever your role.
-You can see and disconnect your connections in your account settings.
+You can see and disconnect your connections in **Settings → Claude & connected apps**, which
+also shows the connector URL to paste into Claude.
 
 ## Claude (claude.ai / desktop / mobile)
 

@@ -58,7 +58,7 @@ async def start(client, state):
 
 
 async def test_google_sign_in(client, google_on):
-    assert (await client.get("/api/auth/config")).json() == {"google_enabled": True}
+    assert (await client.get("/api/auth/config")).json()["google_enabled"] is True
     st = await start(client, google_on)
     r = await client.get(f"/api/auth/google/callback?code=abc&state={st}")
     assert r.status_code == 302

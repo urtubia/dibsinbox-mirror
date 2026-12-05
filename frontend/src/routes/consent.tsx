@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { useMe } from '@/lib/session'
+import { SCOPE_LABELS } from '@/lib/settings'
 import { AuthLayout } from '@/routes/login'
 
 const AUTH_PARAMS = [
@@ -28,13 +29,6 @@ function useAuthorizeParams() {
     (typeof AUTH_PARAMS)[number],
     string
   >
-}
-
-const SCOPE_LABELS: Record<string, string> = {
-  'inbox:read': 'Read conversations, messages, contacts and tags',
-  'inbox:write': 'Assign, change status, tag, add notes and write drafts',
-  'inbox:send': 'Send email replies on your behalf',
-  offline_access: 'Stay connected without signing in again',
 }
 
 /** OAuth consent: an app (e.g. Claude) asks to act on your behalf in one workspace. */

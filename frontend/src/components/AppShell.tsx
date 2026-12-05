@@ -107,7 +107,7 @@ export function AppShell() {
             <InboxNav workspaceId={workspaceId} />
           </div>
           <div className="flex flex-col gap-0.5 border-t pt-2">
-            <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
+            <Link className={navItemClass} to="/w/$workspaceId/settings/" params={params}>
               <Settings className="size-4" /> Settings
             </Link>
             <UserMenu onShowShortcuts={() => setHelpOpen(true)} />

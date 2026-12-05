@@ -134,6 +134,10 @@ export type AuthConfig = {
    * Google Enabled
    */
   google_enabled: boolean;
+  /**
+   * Mcp Url
+   */
+  mcp_url: string;
 };
 
 /**

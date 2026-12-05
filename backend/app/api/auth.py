@@ -37,6 +37,7 @@ class MePatch(BaseModel):
 
 class AuthConfig(BaseModel):
     google_enabled: bool
+    mcp_url: str  # what users paste into Claude to connect
 
 
 def client_ip(request: Request) -> str:
@@ -45,7 +46,8 @@ def client_ip(request: Request) -> str:
 
 @router.get("/auth/config", response_model=AuthConfig)
 async def auth_config():
-    return AuthConfig(google_enabled=google.enabled())
+    mcp_url = f"{get_settings().public_url.rstrip('/')}/mcp"
+    return AuthConfig(google_enabled=google.enabled(), mcp_url=mcp_url)
 
 
 @router.post("/auth/magic-link", status_code=202)

@@ -17,6 +17,13 @@ import { ConsentPage } from '@/routes/consent'
 import { ConversationPage } from '@/routes/conversation'
 import { InboxLayout, NoConversationSelected } from '@/routes/inbox'
 import { LoginPage } from '@/routes/login'
+import { ConnectedAppsSettings } from '@/routes/settings/connected-apps'
+import { GeneralSettings } from '@/routes/settings/general'
+import { SettingsLayout } from '@/routes/settings/layout'
+import { MailboxesSettings } from '@/routes/settings/mailboxes'
+import { MembersSettings } from '@/routes/settings/members'
+import { SavedRepliesSettings } from '@/routes/settings/saved-replies'
+import { TagsSettings } from '@/routes/settings/tags'
 import { VerifyPage } from '@/routes/verify'
 import { WelcomePage } from '@/routes/welcome'
 
@@ -123,6 +130,28 @@ const conversationRoute = createRoute({
   component: ConversationPage,
 })
 
+const settingsRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: 'settings',
+  component: SettingsLayout,
+})
+
+const settingsChildren = (
+  [
+    ['/', GeneralSettings],
+    ['mailboxes', MailboxesSettings],
+    ['members', MembersSettings],
+    ['saved-replies', SavedRepliesSettings],
+    ['tags', TagsSettings],
+  ] as const
+).map(([path, component]) => createRoute({ getParentRoute: () => settingsRoute, path, component }))
+
+const connectedAppsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: 'connected-apps',
+  component: ConnectedAppsSettings,
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   verifyRoute,
@@ -130,7 +159,10 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     welcomeRoute,
     consentRoute,
-    workspaceRoute.addChildren([inboxLayoutRoute.addChildren([inboxRoute, conversationRoute])]),
+    workspaceRoute.addChildren([
+      inboxLayoutRoute.addChildren([inboxRoute, conversationRoute]),
+      settingsRoute.addChildren([...settingsChildren, connectedAppsRoute]),
+    ]),
   ]),
 ])
 

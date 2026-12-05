@@ -120,4 +120,4 @@ def test_safe_next():
 
 
 async def test_auth_config(client):
-    assert (await client.get("/api/auth/config")).json() == {"google_enabled": False}
+    assert (await client.get("/api/auth/config")).json()["google_enabled"] is False
