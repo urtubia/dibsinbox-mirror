@@ -209,3 +209,82 @@ async def test_read_tools_need_read_scope(app, client, world, inbox):
     async with running(app):
         err = await Mcp(client, token).call_error("list_conversations")
         assert "inbox:read" in err
+
+
+# ------------------------------------------------------------------ write tools (#27)
+
+
+async def test_write_tools_and_activity_attribution(app, mcp, inbox, db):
+    from sqlalchemy import select
+
+    from app.models import Activity, ActorKind
+
+    async with running(app):
+        conv = await mcp.call("assign_to_me", number=2)
+        assert conv["assignee"] == "Maya"
+        assert (await mcp.call("assign_to_me", number=1))["assignee"] == "Maya"  # already hers
+        conv = await mcp.call("assign", number=2, teammate="sam")
+        assert conv["assignee"] == "Sam"
+        err = await mcp.call_error("assign_to_me", number=2)
+        assert "Sam" in err
+        assert (await mcp.call("assign_to_me", number=2, force=True))["assignee"] == "Maya"
+        assert (await mcp.call("assign", number=2, teammate=None))["assignee"] is None
+
+        conv = await mcp.call("set_status", number=2, status="pending")
+        assert conv["status"] == "pending"
+        conv = await mcp.call(
+            "set_status", number=2, status="open", snooze_until="2099-01-01T09:00:00+00:00"
+        )
+        assert conv["snoozed_until"].startswith("2099-01-01")
+        conv = await mcp.call("tag_conversation", number=2, add=["refund", "vip"], remove=[])
+        assert conv["tags"] == ["refund", "vip"]
+        await mcp.call("add_note", number=2, text="Customer is a VIP")
+
+    rows = (await db.scalars(select(Activity).where(Activity.actor_kind == ActorKind.agent))).all()
+    assert rows and all(r.oauth_client_id == "claude" for r in rows)
+    assert {"conversation.assigned", "conversation.status_changed"} <= {r.action for r in rows}
+
+
+async def test_draft_first_then_human_sends(app, mcp, world, inbox, db, outbox):
+    import uuid
+
+    from app.models import MessageState
+    from app.services import messages
+    from tests.factories import ctx_for
+
+    async with running(app):
+        d1 = await mcp.call("draft_reply", number=1, text="Your order ships tomorrow.")
+        assert d1["to"] == ["Casey Customer <customer@example.com>"]
+        d2 = await mcp.call("draft_reply", number=1, text="Your order ships today!")
+        assert d2["draft_id"] == d1["draft_id"]  # replaces its own draft
+        err = await mcp.call_error("send_reply", number=1)
+        assert "draft_reply" in err and "teammate" in err
+
+        conv = await mcp.call("get_conversation", number=1)
+        draft = conv["messages"][-1]
+        assert draft["state"] == "draft" and draft["author"] == "Maya (via connected app)"
+
+    assert outbox.sent == []
+    # Maya's own web draft is separate from the app's draft; she can review and send the app's.
+    human = ctx_for(db, world["ws"], world["maya"])
+    own = await messages.save_draft(human, 1, body_text="my own words")
+    assert str(own.id) != d1["draft_id"]
+    sent = await messages.send(human, uuid.UUID(d1["draft_id"]))
+    assert sent.state is MessageState.sent and len(outbox.sent) == 1
+
+
+async def test_send_reply_when_workspace_allows(app, client, world, inbox, db, outbox):
+    world["ws"].mcp_send_enabled = True
+    await db.flush()
+    token = await get_token(client, world, scope="inbox:read inbox:write inbox:send")
+    m = Mcp(client, token)
+    async with running(app):
+        sent = await m.call("send_reply", number=1, text="Shipped!", status_after="pending")
+        assert sent["state"] == "sent" and sent["to"] == ["Casey Customer <customer@example.com>"]
+        assert (await m.call("get_conversation", number=1))["status"] == "pending"
+        await m.call("draft_reply", number=2, text="Refund issued.")
+        sent = await m.call("send_reply", number=2)
+        assert sent["state"] == "sent"
+        err = await m.call_error("send_reply", number=2)
+        assert "no draft" in err
+    assert len(outbox.sent) == 2

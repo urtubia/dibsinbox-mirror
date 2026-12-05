@@ -1,20 +1,39 @@
 """MCP tools. Agent-oriented (not CRUD mirrors): compact output, conversations by number."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from app.mcp_server.server import ctx, current, tool_errors
 from app.models import Conversation, ConversationStatus, Mailbox, Message, MessageKind
-from app.services import conversations, mailboxes, saved_replies, search, workspaces
+from app.services import (
+    assignment,
+    conversations,
+    mailboxes,
+    messages,
+    saved_replies,
+    search,
+    tags,
+    workspaces,
+)
 from app.services.context import Ctx
 from app.services.errors import NotFound
 
 MAX_BODY_CHARS = 8000
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+SEND = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
+
+NO_SEND = (
+    "This connection can't send email: replies from connected apps are saved as drafts for a "
+    "teammate to review and send. Use draft_reply instead. (A workspace admin can allow "
+    "sending in settings; you'd then need to reconnect to grant it.)"
+)
 
 StatusFilter = Literal["open", "pending", "closed", "spam", "any"]
 ConversationNumber = Annotated[int, Field(description="Conversation number, e.g. 42", ge=1)]
@@ -105,6 +124,11 @@ async def find_member(c: Ctx, ref: str) -> uuid.UUID:
 
 
 def register(server: MCPServer) -> None:
+    register_read_tools(server)
+    register_write_tools(server)
+
+
+def register_read_tools(server: MCPServer) -> None:
     @server.tool(
         description="Who you're acting as: user, workspace, and what this connection may do.",
         annotations=READ_ONLY,
@@ -262,3 +286,146 @@ def register(server: MCPServer) -> None:
                 for m in await workspaces.list_members(c)
             ]
         }
+
+
+def _sent_summary(m: Message) -> dict:
+    return {
+        "message_id": str(m.id),
+        "state": m.state.value,
+        "to": [_addr(a) for a in m.to],
+        "error": m.error,
+    }
+
+
+def register_write_tools(server: MCPServer) -> None:
+    @server.tool(
+        description=(
+            "Assign a conversation to yourself (the person who connected this app). Fails if a "
+            "teammate already has it, unless force=true."
+        ),
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def assign_to_me(number: ConversationNumber, force: bool = False) -> dict:
+        c = ctx()
+        await assignment.assign_to_me(c, number, force=force)
+        await c.commit()
+        return conversation_summary(await conversations.resolve(c, number))
+
+    @server.tool(
+        description=(
+            "Assign a conversation to a teammate (name or email; see list_members), "
+            "or pass teammate=null to unassign."
+        ),
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def assign(number: ConversationNumber, teammate: str | None) -> dict:
+        c = ctx()
+        user_id = await find_member(c, teammate) if teammate else None
+        await assignment.assign(c, number, user_id)
+        await c.commit()
+        return conversation_summary(await conversations.resolve(c, number))
+
+    @server.tool(
+        description=(
+            "Set a conversation's status: open, pending (waiting on the customer), closed, or "
+            "spam. Optionally snooze it until an ISO 8601 time with timezone; it reopens then."
+        ),
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def set_status(
+        number: ConversationNumber,
+        status: Literal["open", "pending", "closed", "spam"],
+        snooze_until: Annotated[
+            datetime | None, Field(description="e.g. 2026-12-08T09:00:00+00:00")
+        ] = None,
+    ) -> dict:
+        c = ctx()
+        await conversations.set_status(c, number, ConversationStatus(status))
+        if snooze_until is not None:
+            await conversations.snooze(c, number, snooze_until)
+        await c.commit()
+        return conversation_summary(await conversations.resolve(c, number))
+
+    @server.tool(
+        description="Add and/or remove tags on a conversation. New tag names are created.",
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def tag_conversation(
+        number: ConversationNumber, add: list[str] | None = None, remove: list[str] | None = None
+    ) -> dict:
+        c = ctx()
+        if add:
+            await tags.add_tags(c, number, add)
+        if remove:
+            await tags.remove_tags(c, number, remove)
+        await c.commit()
+        return conversation_summary(await conversations.resolve(c, number))
+
+    @server.tool(
+        description="Add an internal note to a conversation (visible to the team, never emailed).",
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def add_note(number: ConversationNumber, text: str) -> dict:
+        c = ctx()
+        note = await messages.add_note(c, number, body_text=text)
+        await c.commit()
+        return {"note_id": str(note.id), "conversation": number}
+
+    @server.tool(
+        description=(
+            "Write (or replace) your draft reply to the customer. It is NOT sent: teammates see "
+            "it in the conversation and can edit and send it. Plain text; the mailbox signature "
+            "is added when sent. Defaults to replying to the customer."
+        ),
+        annotations=WRITE,
+    )
+    @tool_errors
+    async def draft_reply(
+        number: ConversationNumber,
+        text: str,
+        cc: Annotated[list[str] | None, Field(description="Extra email addresses")] = None,
+    ) -> dict:
+        c = ctx()
+        draft = await messages.save_draft(
+            c, number, body_text=text, cc=[{"email": e} for e in cc] if cc else None
+        )
+        await c.commit()
+        return {
+            "draft_id": str(draft.id),
+            "conversation": number,
+            "to": [_addr(a) for a in draft.to],
+            "status": "Saved as a draft for the team to review.",
+        }
+
+    @server.tool(
+        description=(
+            "Send a reply email to the customer now. Only available when the workspace allows "
+            "sending from connected apps. With text, sends that; without, sends your current "
+            "draft. Optionally set the status afterwards (usually pending or closed)."
+        ),
+        annotations=SEND,
+    )
+    @tool_errors
+    async def send_reply(
+        number: ConversationNumber,
+        text: str | None = None,
+        status_after: Literal["open", "pending", "closed"] | None = None,
+    ) -> dict:
+        c = ctx()
+        if "inbox:send" not in c.actor.scopes:
+            raise ToolError(NO_SEND)
+        after = ConversationStatus(status_after) if status_after else None
+        if text is not None:
+            sent = await messages.reply(c, number, body_text=text, status_after=after)
+        else:
+            conv = await conversations.resolve(c, number)
+            draft = await messages.my_draft(c, conv)
+            if draft is None:
+                raise ToolError("You have no draft on this conversation; pass text to send.")
+            sent = await messages.send(c, draft.id, status_after=after)
+        return {"conversation": number, **_sent_summary(sent)}

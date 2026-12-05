@@ -107,7 +107,7 @@ async def get_message(ctx: Ctx, message_id: uuid.UUID) -> Message:
     return await ctx.get(Message, message_id, what="Message")
 
 
-async def _my_draft(ctx: Ctx, conv: Conversation) -> Message | None:
+async def my_draft(ctx: Ctx, conv: Conversation) -> Message | None:
     return (
         await ctx.session.execute(
             select(Message)
@@ -115,6 +115,10 @@ async def _my_draft(ctx: Ctx, conv: Conversation) -> Message | None:
                 Message.conversation_id == conv.id,
                 Message.state == MessageState.draft,
                 Message.author_user_id == ctx.actor.user_id,
+                # A connected app's draft is separate from the person's own draft.
+                Message.oauth_client_id.is_(None)
+                if ctx.actor.oauth_client_id is None
+                else Message.oauth_client_id == ctx.actor.oauth_client_id,
             )
             .order_by(Message.created_at.desc())
             .limit(1)
@@ -144,7 +148,7 @@ async def save_draft(
         if draft.conversation_id != conv.id or draft.state != MessageState.draft:
             raise Conflict("Not an editable draft of this conversation")
     else:
-        draft = await _my_draft(ctx, conv)
+        draft = await my_draft(ctx, conv)
 
     created = draft is None
     if draft is None:

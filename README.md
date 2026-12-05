@@ -73,3 +73,10 @@ docker compose exec api python -m app.cli replay-inbound
 Outgoing mail is caught by Mailpit at http://localhost:8025.
 
 After changing backend dependencies, run `docker compose restart api` (the container runs `uv sync` on start).
+
+## Connecting Claude (MCP)
+
+The MCP server lives at `<PUBLIC_URL>/mcp` and uses the app's own OAuth sign-in. Add it to
+Claude as a custom connector, or to Claude Code with
+`claude mcp add --transport http inbox <PUBLIC_URL>/mcp`. Claude drafts replies by default;
+sending directly is an opt-in workspace setting. See [docs/mcp.md](docs/mcp.md).
