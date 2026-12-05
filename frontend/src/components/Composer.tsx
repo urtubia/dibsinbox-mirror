@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, MessageSquareText, Paperclip, StickyNote, Trash2, X } from 'lucide-react'
+import { ChevronDown, MessageSquareText, TriangleAlert, Paperclip, StickyNote, Trash2, X } from 'lucide-react'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -16,6 +16,7 @@ import {
   uploadAttachment,
 } from '@/api/client'
 import { EditorToolbar, RichTextArea } from '@/components/RichTextEditor'
+import { usePresence, useReportPresence } from '@/hooks/useRealtime'
 import { useRichTextEditor } from '@/hooks/useRichTextEditor'
 import { Button } from '@/components/ui/button'
 import {
@@ -74,6 +75,11 @@ export const Composer = forwardRef<
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const submitRef = useRef<() => void>(() => {})
+
+  // Presence: "replying" while a reply has content, so teammates see it and don't double-answer.
+  const replying = mode === 'reply' && (html !== '' || attachments.length > 0)
+  useReportPresence(conversation.id, replying ? 'replying' : 'viewing')
+  const othersReplying = usePresence(conversation.id, me.user.id).filter((u) => u.state === 'replying')
 
   const editor = useRichTextEditor({
     content: existing?.body_html ?? '',
@@ -314,6 +320,16 @@ export const Composer = forwardRef<
             </button>
           )}
         </div>
+      )}
+      {mode === 'reply' && othersReplying.length > 0 && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 border-b bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <TriangleAlert className="size-3.5 shrink-0" />
+          {othersReplying.map((u) => u.name).join(', ')} {othersReplying.length > 1 ? 'are' : 'is'} also
+          replying to this conversation. Check with them before sending.
+        </p>
       )}
       <RichTextArea editor={editor} label={mode === 'reply' ? 'Reply' : 'Note'} />
       {attachments.length > 0 && (

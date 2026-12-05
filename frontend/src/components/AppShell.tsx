@@ -3,6 +3,7 @@ import { getRouteApi, Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { Check, ChevronsUpDown, LogOut, Plus, Settings } from 'lucide-react'
 
 import { logout } from '@/api/client'
+import { RealtimeProvider } from '@/components/RealtimeProvider'
 import { InboxNav } from '@/components/Sidebar'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Wordmark } from '@/components/Wordmark'
@@ -87,23 +88,26 @@ export function AppShell() {
   const { workspaceId } = route.useParams()
   const params = { workspaceId }
   return (
-    <div className="flex h-screen">
-      <aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-sidebar p-3">
-        <Wordmark className="mb-3 px-2 text-lg" />
-        <WorkspaceSwitcher />
-        <div className="mt-3 min-h-0 flex-1">
-          <InboxNav workspaceId={workspaceId} />
-        </div>
-        <div className="flex flex-col gap-0.5 border-t pt-2">
-          <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
-            <Settings className="size-4" /> Settings
-          </Link>
-          <UserMenu />
-        </div>
-      </aside>
-      <main className="flex min-w-0 flex-1">
-        <Outlet />
-      </main>
-    </div>
+    // Keyed so switching workspaces opens a fresh connection.
+    <RealtimeProvider key={workspaceId} workspaceId={workspaceId}>
+      <div className="flex h-screen">
+        <aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-sidebar p-3">
+          <Wordmark className="mb-3 px-2 text-lg" />
+          <WorkspaceSwitcher />
+          <div className="mt-3 min-h-0 flex-1">
+            <InboxNav workspaceId={workspaceId} />
+          </div>
+          <div className="flex flex-col gap-0.5 border-t pt-2">
+            <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
+              <Settings className="size-4" /> Settings
+            </Link>
+            <UserMenu />
+          </div>
+        </aside>
+        <main className="flex min-w-0 flex-1">
+          <Outlet />
+        </main>
+      </div>
+    </RealtimeProvider>
   )
 }

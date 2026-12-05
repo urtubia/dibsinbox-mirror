@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { Paperclip, StickyNote } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
 import { Composer, type ComposerHandle } from '@/components/Composer'
@@ -21,8 +21,10 @@ import {
   formatDateTime,
   memberNames,
 } from '@/lib/conversation'
+import { usePresence } from '@/hooks/useRealtime'
 import { useConversationActions } from '@/lib/actions'
 import { membersQuery } from '@/lib/inbox'
+import { describePresence, type PresenceUser } from '@/lib/realtime'
 import { useMe } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -174,6 +176,30 @@ function MessageCard({
   )
 }
 
+function PresenceBar({ users }: { users: PresenceUser[] }) {
+  if (users.length === 0) return null
+  const text = describePresence(users)
+  return (
+    <div className="ml-auto flex items-center gap-2" aria-live="polite">
+      <div className="flex -space-x-1.5">
+        {users.slice(0, 4).map((u) => (
+          <span
+            key={u.user_id}
+            title={`${u.name} is ${u.state}`}
+            className={cn(
+              'rounded-full ring-2 ring-background',
+              u.state === 'replying' && 'ring-amber-400',
+            )}
+          >
+            <UserAvatar name={u.name} />
+          </span>
+        ))}
+      </div>
+      <span className="whitespace-nowrap">{text}</span>
+    </div>
+  )
+}
+
 type TimelineItem =
   | { kind: 'message'; at: string; message: MessageOut }
   | { kind: 'event'; at: string; activity: ActivityOut; text: string }
@@ -186,6 +212,7 @@ export function ConversationPage() {
   const members = useQuery(membersQuery(workspaceId))
   const names = useMemo(() => memberNames(members.data), [members.data])
   const actions = useConversationActions(workspaceId, Number(number), me.user)
+  const present = usePresence(conv.data?.id ?? '', me.user.id)
 
   const timeline = useMemo<TimelineItem[]>(() => {
     if (!conv.data) return []
@@ -200,6 +227,14 @@ export function ConversationPage() {
     return items.sort((x, y) => x.at.localeCompare(y.at))
   }, [conv.data, names, me.user.id])
 
+  // Follow new items (e.g. a teammate's note arriving live) when already at the bottom.
+  const list = useRef<HTMLOListElement>(null)
+  const atBottom = useRef(true)
+  useEffect(() => {
+    const el = list.current
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight
+  }, [timeline.length])
+
   if (conv.isPending) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
   if (conv.isError) {
     return (
@@ -212,12 +247,13 @@ export function ConversationPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex flex-col gap-1 border-b px-6 py-4">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span>#{c.number}</span>
           <span>·</span>
           <span>{c.mailbox.name}</span>
           <StatusBadge status={c.status} />
           {c.snoozed_until && <span>Snoozed until {formatDateTime(c.snoozed_until)}</span>}
+          <PresenceBar users={present} />
         </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="min-w-0 text-lg font-semibold">{c.subject || '(no subject)'}</h1>
@@ -237,7 +273,15 @@ export function ConversationPage() {
           ))}
         </div>
       </header>
-      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-4" aria-label="Timeline">
+      <ol
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+        }}
+        className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-4"
+        aria-label="Timeline"
+      >
         {timeline.map((item) =>
           item.kind === 'message' ? (
             <li key={item.message.id}>
