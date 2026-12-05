@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.errors import install_error_handlers
 from app.api.router import api_router
 from app.db import dispose_engine
 
@@ -22,6 +23,7 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
     )
+    install_error_handlers(app)
     app.include_router(api_router)
     return app
 
