@@ -56,6 +56,7 @@ class Ctx:
     session: AsyncSession
     actor: Actor
     events: list[Event] = field(default_factory=list)
+    _after_commit: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
 
     @property
     def workspace_id(self) -> uuid.UUID:
@@ -82,9 +83,16 @@ class Ctx:
     def emit(self, type_: str, **data: Any) -> None:
         self.events.append({"type": type_, **data})
 
+    def after_commit(self, fn: Callable[[], Awaitable[None]]) -> None:
+        """Run a side effect (e.g. send an email) only once the transaction has committed."""
+        self._after_commit.append(fn)
+
     async def commit(self) -> None:
-        """Commit and then publish queued events (never publish uncommitted state)."""
+        """Commit, then run side effects and publish queued events (never for uncommitted state)."""
         await self.session.commit()
+        callbacks, self._after_commit = self._after_commit, []
+        for fn in callbacks:
+            await fn()
         events, self.events = self.events, []
         for event in events:
             for listener in list(_listeners):

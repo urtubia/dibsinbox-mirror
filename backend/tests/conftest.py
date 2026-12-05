@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E4
 from alembic import command  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import get_session  # noqa: E402
+from app.email.fake import FakeProvider  # noqa: E402
+from app.email.provider import set_provider  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.storage import MemoryStorage, set_storage  # noqa: E402
 
@@ -85,3 +87,11 @@ def memory_storage():
     set_storage(storage)
     yield storage
     set_storage(None)
+
+
+@pytest.fixture(autouse=True)
+def outbox():
+    provider = FakeProvider()
+    set_provider(provider)
+    yield provider
+    set_provider(None)

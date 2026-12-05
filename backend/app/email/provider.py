@@ -23,8 +23,21 @@ class EmailProvider(Protocol):
         ...
 
 
-@lru_cache
+_override: EmailProvider | None = None
+
+
+def set_provider(provider: EmailProvider | None) -> None:
+    """Swap the provider (tests)."""
+    global _override
+    _override = provider
+
+
 def get_provider() -> EmailProvider:
+    return _override or _default_provider()
+
+
+@lru_cache
+def _default_provider() -> EmailProvider:
     settings = get_settings()
     if settings.email_provider == "local":
         from app.email.local import LocalProvider

@@ -19,6 +19,9 @@ class Settings(BaseSettings):
 
     email_provider: Literal["local", "resend"] = "local"
     inbound_domain: str = "in.dibsinbox.localhost"
+    # Sender for system mail (invites, magic links)
+    system_from_email: str = "no-reply@dibsinbox.localhost"
+    system_from_name: str = "DibsInbox"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     resend_api_key: str = ""
