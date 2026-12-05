@@ -169,6 +169,7 @@ export type {
   DownloadAttachmentResponses,
   DraftIn,
   EmailAddress,
+  FolderCounts,
   FolderCountsData,
   FolderCountsError,
   FolderCountsErrors,

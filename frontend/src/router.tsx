@@ -11,9 +11,11 @@ import { Toaster } from 'sonner'
 
 import { isApiError } from '@/api/client'
 import { AppShell } from '@/components/AppShell'
+import { validateInboxSearch } from '@/lib/inbox'
 import { lastWorkspace, meQuery, queryClient as defaultQueryClient, rememberWorkspace } from '@/lib/session'
 import { ConsentPage } from '@/routes/consent'
-import { InboxPage } from '@/routes/index'
+import { ConversationPage } from '@/routes/conversation'
+import { InboxLayout, NoConversationSelected } from '@/routes/inbox'
 import { LoginPage } from '@/routes/login'
 import { VerifyPage } from '@/routes/verify'
 import { WelcomePage } from '@/routes/welcome'
@@ -101,10 +103,24 @@ const workspaceRoute = createRoute({
   component: AppShell,
 })
 
-const inboxRoute = createRoute({
+/** Conversation list (middle pane); its search params pick the folder / filter / search. */
+const inboxLayoutRoute = createRoute({
   getParentRoute: () => workspaceRoute,
+  id: '_inbox',
+  validateSearch: validateInboxSearch,
+  component: InboxLayout,
+})
+
+const inboxRoute = createRoute({
+  getParentRoute: () => inboxLayoutRoute,
   path: '/',
-  component: InboxPage,
+  component: NoConversationSelected,
+})
+
+const conversationRoute = createRoute({
+  getParentRoute: () => inboxLayoutRoute,
+  path: 'c/$number',
+  component: ConversationPage,
 })
 
 const routeTree = rootRoute.addChildren([
@@ -114,7 +130,7 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     welcomeRoute,
     consentRoute,
-    workspaceRoute.addChildren([inboxRoute]),
+    workspaceRoute.addChildren([inboxLayoutRoute.addChildren([inboxRoute, conversationRoute])]),
   ]),
 ])
 

@@ -53,8 +53,21 @@ async def list_conversations(
     )
 
 
-@router.get("/counts")
-async def folder_counts(ctx: CtxDep) -> dict:
+class FolderCounts(BaseModel):
+    """Sidebar counts; all exclude snoozed conversations except ``snoozed``."""
+
+    mine: int
+    unassigned: int
+    assigned: int
+    open: int
+    pending: int
+    snoozed: int
+    spam: int
+    mailboxes: dict[str, int]  # open conversations per mailbox id
+
+
+@router.get("/counts", response_model=FolderCounts)
+async def folder_counts(ctx: CtxDep):
     return await conversations.folder_counts(ctx)
 
 

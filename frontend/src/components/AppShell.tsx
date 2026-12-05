@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, Inbox, LogOut, Plus, Settings, UserCheck, Users } from 'lucide-react'
+import { Check, ChevronsUpDown, LogOut, Plus, Settings } from 'lucide-react'
 
 import { logout } from '@/api/client'
+import { InboxNav } from '@/components/Sidebar'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Wordmark } from '@/components/Wordmark'
 import {
@@ -90,18 +91,10 @@ export function AppShell() {
       <aside className="flex w-56 shrink-0 flex-col gap-1 border-r bg-sidebar p-3">
         <Wordmark className="mb-3 px-2 text-lg" />
         <WorkspaceSwitcher />
-        <nav className="mt-3 flex flex-col gap-0.5">
-          <Link className={navItemClass} to="/w/$workspaceId" params={params} activeOptions={{ exact: true }}>
-            <Inbox className="size-4" /> Inbox
-          </Link>
-          <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
-            <UserCheck className="size-4" /> Mine
-          </Link>
-          <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
-            <Users className="size-4" /> Unassigned
-          </Link>
-        </nav>
-        <div className="mt-auto flex flex-col gap-0.5">
+        <div className="mt-3 min-h-0 flex-1">
+          <InboxNav workspaceId={workspaceId} />
+        </div>
+        <div className="flex flex-col gap-0.5 border-t pt-2">
           <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
             <Settings className="size-4" /> Settings
           </Link>

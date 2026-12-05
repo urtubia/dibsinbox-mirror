@@ -444,6 +444,48 @@ export type EmailAddress = {
 };
 
 /**
+ * FolderCounts
+ *
+ * Sidebar counts; all exclude snoozed conversations except ``snoozed``.
+ */
+export type FolderCounts = {
+  /**
+   * Mine
+   */
+  mine: number;
+  /**
+   * Unassigned
+   */
+  unassigned: number;
+  /**
+   * Assigned
+   */
+  assigned: number;
+  /**
+   * Open
+   */
+  open: number;
+  /**
+   * Pending
+   */
+  pending: number;
+  /**
+   * Snoozed
+   */
+  snoozed: number;
+  /**
+   * Spam
+   */
+  spam: number;
+  /**
+   * Mailboxes
+   */
+  mailboxes: {
+    [key: string]: number;
+  };
+};
+
+/**
  * GrantOut
  */
 export type GrantOut = {
@@ -2052,13 +2094,9 @@ export type FolderCountsError = FolderCountsErrors[keyof FolderCountsErrors];
 
 export type FolderCountsResponses = {
   /**
-   * Response Folder Counts
-   *
    * Successful Response
    */
-  200: {
-    [key: string]: unknown;
-  };
+  200: FolderCounts;
 };
 
 export type FolderCountsResponse =

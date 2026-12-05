@@ -1553,9 +1553,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Folder Counts"
+         "$ref": "#/components/schemas/FolderCounts"
         }
        }
       }
@@ -4931,6 +4929,58 @@
      "email"
     ],
     "title": "EmailAddress"
+   },
+   "FolderCounts": {
+    "properties": {
+     "mine": {
+      "type": "integer",
+      "title": "Mine"
+     },
+     "unassigned": {
+      "type": "integer",
+      "title": "Unassigned"
+     },
+     "assigned": {
+      "type": "integer",
+      "title": "Assigned"
+     },
+     "open": {
+      "type": "integer",
+      "title": "Open"
+     },
+     "pending": {
+      "type": "integer",
+      "title": "Pending"
+     },
+     "snoozed": {
+      "type": "integer",
+      "title": "Snoozed"
+     },
+     "spam": {
+      "type": "integer",
+      "title": "Spam"
+     },
+     "mailboxes": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Mailboxes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mine",
+     "unassigned",
+     "assigned",
+     "open",
+     "pending",
+     "snoozed",
+     "spam",
+     "mailboxes"
+    ],
+    "title": "FolderCounts",
+    "description": "Sidebar counts; all exclude snoozed conversations except ``snoozed``."
    },
    "GrantOut": {
     "properties": {
