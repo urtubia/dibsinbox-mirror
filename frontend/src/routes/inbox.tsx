@@ -1,11 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useNavigate, useParams } from '@tanstack/react-router'
 import { Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { ConversationSummary } from '@/api/client'
 import { TagChip } from '@/components/TagChip'
 import { UserAvatar } from '@/components/UserAvatar'
+import { useHotkeys } from '@/hooks/useHotkeys'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -28,8 +29,9 @@ function ConversationRow({ c, active }: { c: ConversationSummary; active: boolea
       params={{ workspaceId, number: String(c.number) }}
       search={(prev) => prev}
       data-conversation={c.number}
+      data-open={active || undefined}
       className={cn(
-        'block border-b px-4 py-3 outline-none hover:bg-accent/60 focus-visible:bg-accent',
+        'block border-b px-4 py-3 outline-none hover:bg-accent/60 focus-visible:bg-accent focus-visible:shadow-[inset_3px_0_0_var(--color-primary)]',
         active && 'bg-accent',
       )}
     >
@@ -146,10 +148,33 @@ function useConversationList() {
 }
 
 /** Middle pane: the conversation list for the current folder / filter / search. */
+/** Rows in the list, in order; the one with focus (or the open one) is the cursor. */
+function moveInList(listEl: HTMLElement | null, step: 1 | -1) {
+  if (!listEl) return
+  const rows = Array.from(listEl.querySelectorAll<HTMLAnchorElement>('a[data-conversation]'))
+  if (rows.length === 0) return
+  const focused = rows.indexOf(document.activeElement as HTMLAnchorElement)
+  const current = focused >= 0 ? focused : rows.findIndex((r) => r.dataset.open !== undefined)
+  const next = current < 0 ? (step === 1 ? 0 : rows.length - 1) : current + step
+  const row = rows[Math.max(0, Math.min(rows.length - 1, next))]
+  row.focus()
+  row.scrollIntoView?.({ block: 'nearest' })
+}
+
 export function InboxLayout() {
   const params = useParams({ strict: false })
   const search = route.useSearch()
   const { items, isPending, error, hasMore, loadMore, loadingMore } = useConversationList()
+  const listRef = useRef<HTMLDivElement>(null)
+  useHotkeys({
+    j: () => moveInList(listRef.current, 1),
+    k: () => moveInList(listRef.current, -1),
+    o: () => {
+      const el = document.activeElement
+      if (el instanceof HTMLAnchorElement && el.dataset.conversation) el.click()
+    },
+    '/': () => document.getElementById('inbox-search')?.focus(),
+  })
   return (
     <div className="flex min-w-0 flex-1">
       <section className="flex w-96 shrink-0 flex-col border-r">
@@ -157,7 +182,7 @@ export function InboxLayout() {
           <SearchBox key={search.q ?? ''} />
           <ListHeading />
         </div>
-        <div className="flex-1 overflow-y-auto" aria-label="Conversations">
+        <div ref={listRef} className="flex-1 overflow-y-auto" aria-label="Conversations">
           {isPending ? (
             <p className="p-4 text-sm text-muted-foreground">Loading…</p>
           ) : error ? (

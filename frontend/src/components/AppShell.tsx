@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, LogOut, Plus, Settings } from 'lucide-react'
+import { Check, ChevronsUpDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react'
+import { useState } from 'react'
 
 import { logout } from '@/api/client'
 import { RealtimeProvider } from '@/components/RealtimeProvider'
+import { ShortcutsHelp } from '@/components/ShortcutsHelp'
 import { InboxNav } from '@/components/Sidebar'
+import { useHotkeys } from '@/hooks/useHotkeys'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Wordmark } from '@/components/Wordmark'
 import {
@@ -56,7 +59,7 @@ function WorkspaceSwitcher() {
   )
 }
 
-function UserMenu() {
+function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const me = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -75,6 +78,10 @@ function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-56">
         <DropdownMenuLabel className="truncate">{me.user.email}</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={onShowShortcuts}>
+          <Keyboard /> Keyboard shortcuts
+          <kbd className="ml-auto text-xs text-muted-foreground">?</kbd>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => signOut.mutate()}>
           <LogOut /> Sign out
         </DropdownMenuItem>
@@ -87,6 +94,8 @@ function UserMenu() {
 export function AppShell() {
   const { workspaceId } = route.useParams()
   const params = { workspaceId }
+  const [helpOpen, setHelpOpen] = useState(false)
+  useHotkeys({ '?': () => setHelpOpen(true) })
   return (
     // Keyed so switching workspaces opens a fresh connection.
     <RealtimeProvider key={workspaceId} workspaceId={workspaceId}>
@@ -101,13 +110,14 @@ export function AppShell() {
             <Link className={navItemClass} to="/w/$workspaceId" params={params} disabled>
               <Settings className="size-4" /> Settings
             </Link>
-            <UserMenu />
+            <UserMenu onShowShortcuts={() => setHelpOpen(true)} />
           </div>
         </aside>
         <main className="flex min-w-0 flex-1">
           <Outlet />
         </main>
       </div>
+      <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </RealtimeProvider>
   )
 }

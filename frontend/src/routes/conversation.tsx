@@ -21,6 +21,7 @@ import {
   formatDateTime,
   memberNames,
 } from '@/lib/conversation'
+import { useHotkeys } from '@/hooks/useHotkeys'
 import { usePresence } from '@/hooks/useRealtime'
 import { useConversationActions } from '@/lib/actions'
 import { membersQuery } from '@/lib/inbox'
@@ -213,6 +214,20 @@ export function ConversationPage() {
   const names = useMemo(() => memberNames(members.data), [members.data])
   const actions = useConversationActions(workspaceId, Number(number), me.user)
   const present = usePresence(conv.data?.id ?? '', me.user.id)
+
+  useHotkeys(
+    {
+      a: () => {
+        if (conv.data?.assignee?.id !== me.user.id) actions.assignMe.mutate({})
+      },
+      r: () => composer.current?.focus('reply'),
+      n: () => composer.current?.focus('note'),
+      c: () => {
+        if (conv.data && conv.data.status !== 'closed') actions.changeStatus.mutate({ status: 'closed' })
+      },
+    },
+    conv.isSuccess,
+  )
 
   const timeline = useMemo<TimelineItem[]>(() => {
     if (!conv.data) return []
