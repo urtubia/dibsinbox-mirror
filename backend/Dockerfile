@@ -16,7 +16,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
 ENV PATH="/opt/venv/bin:$PATH"
 COPY . .
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Re-sync on start so dependency changes apply without rebuilding the image.
+CMD ["sh", "-c", "uv sync --frozen --quiet && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
 
 # ---- runtime: slim production image ----
 FROM base AS runtime

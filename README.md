@@ -59,3 +59,21 @@ cd frontend && npm test
 ```
 
 CI runs on Forgejo Actions (`.forgejo/workflows/ci.yml`) and needs a runner with the `docker` label.
+
+## Simulating inbound email (dev)
+
+Inbound mail runs through the real pipeline without any provider:
+
+```bash
+# HTTP (dev only)
+curl -X POST localhost:8000/api/dev/inbound -H 'content-type: application/json' \
+  -d '{"to": "acme-support@in.dibsinbox.localhost", "subject": "Where is my order?"}'
+
+# CLI
+docker compose exec api python -m app.cli send-sample --to acme-support@in.dibsinbox.localhost
+
+# Re-process failed/unprocessed inbound events (e.g. after fixing a parsing bug)
+docker compose exec api python -m app.cli replay-inbound
+```
+
+Outgoing mail is caught by Mailpit at http://localhost:8025.

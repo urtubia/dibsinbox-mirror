@@ -125,7 +125,7 @@ class Message(UUIDPk, CreatedAt, UpdatedAt, Base):
     body_html: Mapped[str] = mapped_column(Text, default="")
     body_text: Mapped[str] = mapped_column(Text, default="")
     body_stripped: Mapped[str] = mapped_column(Text, default="")  # quoted history removed
-    message_id_header: Mapped[str | None] = mapped_column(String(998), unique=True)
+    message_id_header: Mapped[str | None] = mapped_column(String(998))
     in_reply_to: Mapped[str | None] = mapped_column(String(998))
     references: Mapped[str | None] = mapped_column(Text)
     provider_message_id: Mapped[str | None] = mapped_column(String(255), index=True)
@@ -135,7 +135,11 @@ class Message(UUIDPk, CreatedAt, UpdatedAt, Base):
 
     attachments: Mapped[list["Attachment"]] = relationship(lazy="raise")
 
-    __table_args__ = (Index("ix_messages_conversation_created", "conversation_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_messages_conversation_created", "conversation_id", "created_at"),
+        # The same email may legitimately reach two workspaces, so unique per workspace.
+        UniqueConstraint("workspace_id", "message_id_header"),
+    )
 
 
 class Attachment(UUIDPk, CreatedAt, Base):
