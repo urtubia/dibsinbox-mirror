@@ -9,6 +9,7 @@ from app.api import (
     inbound,
     messages,
     saved_replies,
+    search,
     tags,
     workspaces,
 )
@@ -24,3 +25,4 @@ api_router.include_router(dibs.router)
 api_router.include_router(messages.router)
 api_router.include_router(tags.router)
 api_router.include_router(saved_replies.router)
+api_router.include_router(search.router)
