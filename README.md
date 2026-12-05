@@ -45,3 +45,17 @@ docker compose up
 - S3 (SeaweedFS): http://localhost:8333
 
 Ports are overridable via env (`WEB_PORT`, `API_PORT`, `DB_PORT`, `MAILPIT_UI_PORT`, `S3_PORT`).
+
+## Running tests
+
+```bash
+# backend — needs a throwaway Postgres (defaults to localhost:5433, override with TEST_DATABASE_URL)
+docker run -d --name dibs-test-db -e POSTGRES_USER=dibs -e POSTGRES_PASSWORD=dibs \
+  -e POSTGRES_DB=dibsinbox_test -p 5433:5432 postgres:17-alpine
+cd backend && uv run pytest
+
+# frontend
+cd frontend && npm test
+```
+
+CI runs on Forgejo Actions (`.forgejo/workflows/ci.yml`) and needs a runner with the `docker` label.

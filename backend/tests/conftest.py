@@ -1,8 +1,9 @@
 import os
 
 os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault(
-    "DATABASE_URL", "postgresql+asyncpg://dibs:dibs@localhost:5433/dibsinbox_test"
+# Tests always use a dedicated database (never DATABASE_URL, which may point at dev data).
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://dibs:dibs@localhost:5433/dibsinbox_test"
 )
 
 import pytest  # noqa: E402
