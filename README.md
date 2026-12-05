@@ -42,4 +42,6 @@ docker compose up
 - Web app: http://localhost:5173
 - API: http://localhost:8000/api (docs at `/api/docs`)
 - Mailpit (outgoing mail): http://localhost:8025
-- MinIO console: http://localhost:9001
+- S3 (SeaweedFS): http://localhost:8333
+
+Ports are overridable via env (`WEB_PORT`, `API_PORT`, `DB_PORT`, `MAILPIT_UI_PORT`, `S3_PORT`).

@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1.7
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+
+# ---- dev: Vite dev server; source is bind-mounted by compose ----
+FROM deps AS dev
+COPY . .
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+# ---- build: static assets (served by Caddy in production) ----
+FROM deps AS build
+COPY . .
+RUN npm run build
