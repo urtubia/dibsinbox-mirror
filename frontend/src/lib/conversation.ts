@@ -1,6 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { type ActivityOut, getConversation, type MemberOut } from '@/api/client'
+import {
+  type ActivityOut,
+  type ConversationDetailOut,
+  getConversation,
+  type MemberOut,
+  type MessageOut,
+} from '@/api/client'
 import { wsKey } from '@/lib/inbox'
 
 export const conversationQuery = (workspaceId: string, number: string) =>
@@ -83,4 +89,12 @@ export function describeActivity(a: ActivityOut, names: Names): string | null {
       // Messages, notes and drafts are shown as messages themselves.
       return null
   }
+}
+
+/** The current user's own (not a connected app's) reply draft. */
+export function findMyDraft(c: ConversationDetailOut, userId: string): MessageOut | undefined {
+  return c.messages.find(
+    (m) =>
+      m.kind === 'reply' && m.state === 'draft' && m.author_user_id === userId && !m.oauth_client_id,
+  )
 }

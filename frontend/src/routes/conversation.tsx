@@ -1,23 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { Paperclip, StickyNote } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
+import { Composer, type ComposerHandle } from '@/components/Composer'
 import { EmailFrame } from '@/components/EmailFrame'
 import { hasQuotedHtml } from '@/lib/email'
 import { TagChip } from '@/components/TagChip'
 import { UserAvatar } from '@/components/UserAvatar'
+import { Button } from '@/components/ui/button'
 import {
   actorLabel,
   attachmentUrl,
   conversationQuery,
   describeActivity,
+  findMyDraft,
   formatBytes,
   formatDateTime,
   memberNames,
 } from '@/lib/conversation'
 import { membersQuery } from '@/lib/inbox'
+import { useMe } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 const route = getRouteApi('/_authed/w/$workspaceId/_inbox/c/$number')
@@ -101,7 +105,15 @@ function MessageBody({ m }: { m: MessageOut }) {
   )
 }
 
-function MessageCard({ m, names }: { m: MessageOut; names: Map<string, string> }) {
+function MessageCard({
+  m,
+  names,
+  onUseDraft,
+}: {
+  m: MessageOut
+  names: Map<string, string>
+  onUseDraft?: (html: string) => void
+}) {
   const author =
     m.kind === 'inbound'
       ? m.from?.name || m.from?.email || 'Customer'
@@ -146,6 +158,16 @@ function MessageCard({ m, names }: { m: MessageOut; names: Map<string, string> }
           Not sent: {m.error ?? 'unknown error'}
         </p>
       )}
+      {isDraft && onUseDraft && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => onUseDraft(m.body_html || m.body_text)}
+        >
+          Edit and send this draft
+        </Button>
+      )}
     </article>
   )
 }
@@ -156,23 +178,24 @@ type TimelineItem =
 
 export function ConversationPage() {
   const { workspaceId, number } = route.useParams()
+  const me = useMe()
+  const composer = useRef<ComposerHandle>(null)
   const conv = useQuery(conversationQuery(workspaceId, number))
   const members = useQuery(membersQuery(workspaceId))
   const names = useMemo(() => memberNames(members.data), [members.data])
 
   const timeline = useMemo<TimelineItem[]>(() => {
     if (!conv.data) return []
-    const items: TimelineItem[] = conv.data.messages.map((m) => ({
-      kind: 'message',
-      at: m.created_at,
-      message: m,
-    }))
+    const mine = findMyDraft(conv.data, me.user.id)
+    const items: TimelineItem[] = conv.data.messages
+      .filter((m) => m.id !== mine?.id) // my own draft lives in the composer
+      .map((m) => ({ kind: 'message', at: m.created_at, message: m }))
     for (const a of conv.data.activity) {
       const text = describeActivity(a, names)
       if (text) items.push({ kind: 'event', at: a.created_at, activity: a, text })
     }
     return items.sort((x, y) => x.at.localeCompare(y.at))
-  }, [conv.data, names])
+  }, [conv.data, names, me.user.id])
 
   if (conv.isPending) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
   if (conv.isError) {
@@ -212,7 +235,15 @@ export function ConversationPage() {
         {timeline.map((item) =>
           item.kind === 'message' ? (
             <li key={item.message.id}>
-              <MessageCard m={item.message} names={names} />
+              <MessageCard
+                m={item.message}
+                names={names}
+                onUseDraft={
+                  item.message.state === 'draft'
+                    ? (html) => composer.current?.load(html)
+                    : undefined
+                }
+              />
             </li>
           ) : (
             <li
@@ -228,6 +259,8 @@ export function ConversationPage() {
           ),
         )}
       </ol>
+      {/* Remount per conversation so the composer starts from that conversation's draft. */}
+      <Composer key={c.id} ref={composer} workspaceId={workspaceId} conversation={c} />
     </div>
   )
 }
