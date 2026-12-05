@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import realtime
+from app.api import oauth, realtime
 from app.api.errors import install_error_handlers
 from app.api.router import api_router
 from app.auth.service import SESSION_COOKIE, user_for_session
@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(api_router)
     app.include_router(realtime.router)
+    app.include_router(oauth.root_router)
     app.state.resolve_ws_user = _ws_user
     return app
 

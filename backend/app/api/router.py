@@ -9,6 +9,7 @@ from app.api import (
     health,
     inbound,
     messages,
+    oauth,
     saved_replies,
     search,
     tags,
@@ -28,3 +29,4 @@ api_router.include_router(tags.router)
 api_router.include_router(saved_replies.router)
 api_router.include_router(search.router)
 api_router.include_router(auth.router)
+api_router.include_router(oauth.router)

@@ -48,3 +48,13 @@ __all__ = [
     "Workspace",
     "conversation_tags",
 ]
+
+# OAuth tables (app.oauth) — imported last; they reference users/workspaces.
+from app.oauth.models import (  # noqa: E402
+    OAuthAuthorizationCode,
+    OAuthClient,
+    OAuthGrant,
+    OAuthToken,
+)
+
+__all__ += ["OAuthAuthorizationCode", "OAuthClient", "OAuthGrant", "OAuthToken"]
