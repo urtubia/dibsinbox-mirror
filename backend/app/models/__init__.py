@@ -1,5 +1,46 @@
 """SQLAlchemy models. Import every model here so Alembic sees it."""
 
 from app.models.base import Base
+from app.models.enums import (
+    ActorKind,
+    ConversationStatus,
+    MessageKind,
+    MessageState,
+    Role,
+    Via,
+)
+from app.models.inbox import (
+    Attachment,
+    Contact,
+    Conversation,
+    Message,
+    SavedReply,
+    Tag,
+    conversation_tags,
+)
+from app.models.ops import Activity, InboundEvent
+from app.models.tenancy import Invite, Mailbox, Membership, User, Workspace
 
-__all__ = ["Base"]
+__all__ = [
+    "Activity",
+    "ActorKind",
+    "Attachment",
+    "Base",
+    "Contact",
+    "Conversation",
+    "ConversationStatus",
+    "InboundEvent",
+    "Invite",
+    "Mailbox",
+    "Membership",
+    "Message",
+    "MessageKind",
+    "MessageState",
+    "Role",
+    "SavedReply",
+    "Tag",
+    "User",
+    "Via",
+    "Workspace",
+    "conversation_tags",
+]
