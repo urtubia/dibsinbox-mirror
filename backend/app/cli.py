@@ -2,6 +2,7 @@
 
 replay-inbound [--event ID]           re-process unprocessed/failed inbound events
 send-sample --to ADDR [--subject S]   inject a sample inbound email (dev)
+seed-demo [--reset]                   create the fictional "Brightside Bikes" demo workspace (dev)
 """
 
 import argparse
@@ -50,6 +51,23 @@ async def send_sample(to: str, subject: str, text: str) -> None:
             print(f"event {event_id} failed; see inbound_events.error")
 
 
+async def seed_demo(reset: bool) -> None:
+    from app.config import get_settings
+    from app.demo import OWNER_EMAIL, DemoExists, seed
+    from app.demo import reset as reset_demo
+
+    if not get_settings().is_dev:
+        raise SystemExit("seed-demo only runs in development")
+    async with get_sessionmaker()() as session:
+        if reset and await reset_demo(session):
+            print("deleted the previous demo workspace")
+        try:
+            ws = await seed(session)
+        except DemoExists as exc:
+            raise SystemExit(f"{exc}; nothing to do") from None
+    print(f"demo workspace ready: {ws.name} ({ws.id}); sign in as {OWNER_EMAIL}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -59,12 +77,16 @@ def main() -> None:
     s.add_argument("--to", required=True)
     s.add_argument("--subject", default="Help with my order")
     s.add_argument("--text", default="Hi! My order #1234 hasn't arrived yet. Can you help?")
+    d = sub.add_parser("seed-demo", help="create the demo workspace (dev only)")
+    d.add_argument("--reset", action="store_true", help="delete and recreate it")
     args = parser.parse_args()
 
     async def run():
         try:
             if args.cmd == "replay-inbound":
                 await replay(args.event)
+            elif args.cmd == "seed-demo":
+                await seed_demo(args.reset)
             else:
                 await send_sample(args.to, args.subject, args.text)
         finally:

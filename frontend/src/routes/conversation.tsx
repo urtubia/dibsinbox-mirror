@@ -7,7 +7,7 @@ import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
 import { Composer, type ComposerHandle } from '@/components/Composer'
 import { ConversationActions } from '@/components/ConversationActions'
 import { EmailFrame } from '@/components/EmailFrame'
-import { hasQuotedHtml } from '@/lib/email'
+import { hasQuotedHtml, hasQuotedText } from '@/lib/email'
 import { TagChip } from '@/components/TagChip'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
@@ -82,9 +82,7 @@ function MessageBody({ m }: { m: MessageOut }) {
   )
   const isInbound = m.kind === 'inbound'
   const html = isInbound && m.body_html.trim() ? m.body_html : null
-  const quoted = html
-    ? hasQuotedHtml(html)
-    : m.body_stripped.trim().length > 0 && m.body_stripped.trim() !== m.body_text.trim()
+  const quoted = html ? hasQuotedHtml(html) : hasQuotedText(m.body_text, m.body_stripped)
 
   return (
     <div>
@@ -113,16 +111,18 @@ function MessageBody({ m }: { m: MessageOut }) {
 function MessageCard({
   m,
   names,
+  apps,
   onUseDraft,
 }: {
   m: MessageOut
   names: Map<string, string>
+  apps?: Record<string, string>
   onUseDraft?: (html: string) => void
 }) {
   const author =
     m.kind === 'inbound'
       ? m.from?.name || m.from?.email || 'Customer'
-      : actorLabel(names, m.author_user_id, m.oauth_client_id)
+      : actorLabel(names, m.author_user_id, m.oauth_client_id, apps)
   const isNote = m.kind === 'note'
   const isDraft = m.state === 'draft'
   const label = isNote
@@ -236,7 +236,7 @@ export function ConversationPage() {
       .filter((m) => m.id !== mine?.id) // my own draft lives in the composer
       .map((m) => ({ kind: 'message', at: m.created_at, message: m }))
     for (const a of conv.data.activity) {
-      const text = describeActivity(a, names)
+      const text = describeActivity(a, names, conv.data.app_names)
       if (text) items.push({ kind: 'event', at: a.created_at, activity: a, text })
     }
     return items.sort((x, y) => x.at.localeCompare(y.at))
@@ -303,6 +303,7 @@ export function ConversationPage() {
               <MessageCard
                 m={item.message}
                 names={names}
+                apps={conv.data.app_names}
                 onUseDraft={
                   item.message.state === 'draft'
                     ? (html) => composer.current?.load(html)

@@ -4588,6 +4588,14 @@
       },
       "type": "array",
       "title": "Activity"
+     },
+     "app_names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "App Names",
+      "default": {}
      }
     },
     "type": "object",

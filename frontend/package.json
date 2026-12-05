@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:api": "../scripts/export-openapi.sh && npx -y -p @hey-api/openapi-ts@0.99.0 -p typescript@5.9 -p prettier@3 openapi-ts"
+    "gen:api": "../scripts/export-openapi.sh && npx -y -p @hey-api/openapi-ts@0.99.0 -p typescript@5.9 -p prettier@3 openapi-ts",
+    "manual:screenshots": "node scripts/capture-manual.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -43,6 +44,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
+    "playwright-core": "^1.65.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

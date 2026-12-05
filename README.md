@@ -9,6 +9,9 @@ core functionality is available through a remote **MCP** server, targeting Claud
 The app uses standard helpdesk terms throughout — conversations, assignee, unassigned,
 assign to me, open / pending / closed / spam, snooze, notes, drafts, saved replies, tags.
 
+**[User manual](docs/manual/README.md)**: how to use the app, with screenshots. Connecting
+Claude: [docs/mcp.md](docs/mcp.md).
+
 ## Principles
 
 1. Start small.

@@ -25,3 +25,11 @@ export function hasQuotedHtml(html: string): boolean {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   return doc.querySelector(QUOTE_SELECTOR) !== null
 }
+
+/** Whether the plain-text body has quoted history (the stripped copy is more than a re-wrap). */
+export function hasQuotedText(text: string, stripped: string) {
+  // Mail uses CRLF; the stripped copy is normalized to LF, so compare like with like.
+  const norm = (s: string) => s.replace(/\r\n?/g, '\n').trim()
+  const s = norm(stripped)
+  return s.length > 0 && s !== norm(text)
+}

@@ -11,6 +11,7 @@ export const detail = {
   mailbox: { id: 'm1', name: 'Support' }, assignee: MAYA,
   contact: { id: 'k1', email: 'casey@example.com', name: 'Casey' },
   tags: [{ id: 't1', name: 'vip', color: 'red' }],
+  app_names: { claude: 'Claude' } as Record<string, string>,
   last_message_at: '2026-12-05T10:00:00Z', snoozed_until: null, closed_at: null,
   created_at: '2026-12-05T09:00:00Z',
   messages: [

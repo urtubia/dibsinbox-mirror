@@ -179,6 +179,8 @@ class ConversationDetail:
     messages: list[Message]
     attachments: dict[uuid.UUID, list[Attachment]]
     activity: list[Activity]
+    # Display names of the connected apps (OAuth clients) that wrote messages or acted here.
+    app_names: dict[str, str]
 
 
 async def get_detail(ctx: Ctx, ref: str | uuid.UUID | int) -> ConversationDetail:
@@ -211,7 +213,18 @@ async def get_detail(ctx: Ctx, ref: str | uuid.UUID | int) -> ConversationDetail
             )
         ).scalars()
     )
-    return ConversationDetail(conv, messages, by_message, activity)
+    from app.oauth.models import OAuthClient
+
+    client_ids = {x.oauth_client_id for x in [*messages, *activity] if x.oauth_client_id}
+    app_names = {}
+    if client_ids:
+        rows = await ctx.session.execute(
+            select(OAuthClient.client_id, OAuthClient.client_name).where(
+                OAuthClient.client_id.in_(client_ids)
+            )
+        )
+        app_names = {cid: name for cid, name in rows if name}
+    return ConversationDetail(conv, messages, by_message, activity, app_names)
 
 
 # ------------------------------------------------------------------ status & snooze

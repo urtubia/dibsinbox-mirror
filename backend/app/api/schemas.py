@@ -107,3 +107,4 @@ class MessageOut(ORM):
 class ConversationDetailOut(ConversationSummary):
     messages: list[MessageOut]
     activity: list[ActivityOut]
+    app_names: dict[str, str] = {}  # oauth_client_id -> app name, e.g. "Claude"

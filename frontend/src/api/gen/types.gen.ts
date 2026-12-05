@@ -294,6 +294,12 @@ export type ConversationDetailOut = {
    * Activity
    */
   activity: Array<ActivityOut>;
+  /**
+   * App Names
+   */
+  app_names?: {
+    [key: string]: string;
+  };
 };
 
 /**

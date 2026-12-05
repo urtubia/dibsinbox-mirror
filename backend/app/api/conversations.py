@@ -82,6 +82,7 @@ def detail_out(d: conversations.ConversationDetail) -> ConversationDetailOut:
         **summary.model_dump(),
         messages=messages,
         activity=[ActivityOut.model_validate(a) for a in d.activity],
+        app_names=d.app_names,
     )
 
 

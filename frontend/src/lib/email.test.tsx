@@ -1,4 +1,4 @@
-import { hasQuotedHtml, sanitizeEmailHtml } from '@/lib/email'
+import { hasQuotedHtml, hasQuotedText, sanitizeEmailHtml } from '@/lib/email'
 
 test('sanitizer strips scripts, handlers, forms and frames', () => {
   const dirty = `<p onclick="x()">Hi<script>alert(1)</script></p>
@@ -19,4 +19,11 @@ test('inline cid images point at the attachment endpoint', () => {
 test('detects quoted history', () => {
   expect(hasQuotedHtml('<p>Hi</p><div class="gmail_quote">On Mon…</div>')).toBe(true)
   expect(hasQuotedHtml('<p>Hi</p>')).toBe(false)
+})
+
+test('plain-text quoted history ignores CRLF vs LF', () => {
+  const text = 'Hi,\r\n\r\nWhere is my order?\r\n\r\nThanks,\r\nJordan\r\n'
+  expect(hasQuotedText(text, 'Hi,\n\nWhere is my order?\n\nThanks,\nJordan')).toBe(false)
+  expect(hasQuotedText('Yes!\r\n\r\n> On Mon, Sam wrote:\r\n> Is Tuesday ok?', 'Yes!')).toBe(true)
+  expect(hasQuotedText('Hi', '')).toBe(false)
 })

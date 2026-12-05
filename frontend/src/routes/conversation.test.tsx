@@ -25,7 +25,7 @@ test('shows the thread: email in a sandboxed frame, notes, drafts and events', a
   const note = within(timeline).getByRole('article', { name: 'Note' })
   expect(within(note).getByText('Checked the warehouse')).toBeInTheDocument()
   const draft = within(timeline).getByRole('article', { name: 'Draft' })
-  expect(within(draft).getByText('Maya via connected app')).toBeInTheDocument()
+  expect(within(draft).getByText('Maya via Claude')).toBeInTheDocument()
   expect(within(draft).getByText('Draft reply — not sent')).toBeInTheDocument()
   expect(await within(timeline).findByText(/Maya assigned it to themselves/)).toBeInTheDocument()
 })

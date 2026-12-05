@@ -41,14 +41,15 @@ export function memberNames(members: MemberOut[] | undefined): Names {
   return new Map((members ?? []).map((m) => [m.user.id, m.user.name || m.user.email]))
 }
 
-/** Who did it: "Maya", "Maya via connected app", "System". */
+/** Who did it: "Maya", "Maya via Claude", "System". */
 export function actorLabel(
   names: Names,
   userId: string | null | undefined,
   oauthClientId?: string | null,
+  apps: Record<string, string> = {},
 ) {
   const who = userId ? (names.get(userId) ?? 'A former member') : 'System'
-  return oauthClientId ? `${who} via connected app` : who
+  return oauthClientId ? `${who} via ${apps[oauthClientId] ?? 'a connected app'}` : who
 }
 
 const STATUS_WORDS: Record<string, string> = {
@@ -59,8 +60,12 @@ const STATUS_WORDS: Record<string, string> = {
 }
 
 /** One-line description of a conversation event, or null to hide it from the timeline. */
-export function describeActivity(a: ActivityOut, names: Names): string | null {
-  const who = actorLabel(names, a.actor_user_id, a.oauth_client_id)
+export function describeActivity(
+  a: ActivityOut,
+  names: Names,
+  apps: Record<string, string> = {},
+): string | null {
+  const who = actorLabel(names, a.actor_user_id, a.oauth_client_id, apps)
   const d = a.data as Record<string, unknown>
   const name = (id: unknown) => (typeof id === 'string' ? (names.get(id) ?? 'someone') : 'someone')
   switch (a.action) {
