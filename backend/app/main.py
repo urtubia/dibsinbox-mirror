@@ -4,18 +4,33 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api import realtime
 from app.api.errors import install_error_handlers
 from app.api.router import api_router
 from app.config import get_settings
 from app.db import dispose_engine
 from app.jobs import background_jobs
+from app.realtime.bus import LocalBus, PgBus
+from app.realtime.hub import Hub, set_hub
+from app.services.context import add_event_listener, remove_event_listener
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with background_jobs(enabled=get_settings().run_background_jobs):
-        yield
-    await dispose_engine()
+    settings = get_settings()
+    bus = PgBus(settings.database_url) if settings.realtime_bus == "postgres" else LocalBus()
+    hub = Hub(bus)
+    set_hub(hub)
+    await hub.start()
+    add_event_listener(hub.publish_event)
+    try:
+        async with background_jobs(enabled=settings.run_background_jobs):
+            yield
+    finally:
+        remove_event_listener(hub.publish_event)
+        await hub.stop()
+        set_hub(None)
+        await dispose_engine()
 
 
 def create_app() -> FastAPI:
@@ -28,6 +43,7 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
     app.include_router(api_router)
+    app.include_router(realtime.router)
     return app
 
 

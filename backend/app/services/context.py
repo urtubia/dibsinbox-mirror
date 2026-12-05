@@ -44,6 +44,11 @@ def add_event_listener(listener: EventListener) -> None:
     _listeners.append(listener)
 
 
+def remove_event_listener(listener: EventListener) -> None:
+    if listener in _listeners:
+        _listeners.remove(listener)
+
+
 def clear_event_listeners() -> None:
     _listeners.clear()
 

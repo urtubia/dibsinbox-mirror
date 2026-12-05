@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     web_url: str = "http://localhost:5173"
     secret_key: str = "change-me"
     run_background_jobs: bool = True
+    realtime_bus: Literal["postgres", "local"] = "postgres"
 
     database_url: str = "postgresql+asyncpg://dibs:dibs@localhost:5432/dibsinbox"
     database_echo: bool = False
