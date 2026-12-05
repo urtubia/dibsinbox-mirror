@@ -52,6 +52,9 @@ async def inbound_webhook(provider_name: str, request: Request, session: Session
     if verify is not None and not verify(request.headers, body):
         raise Forbidden("Invalid webhook signature")
     payload = await request.json()
+    ignores = getattr(provider, "ignores", None)
+    if ignores is not None and ignores(payload):
+        return {"ignored": True}  # e.g. delivery/bounce events: acknowledged, not stored
     return await _store_and_process(session, provider, payload)
 
 

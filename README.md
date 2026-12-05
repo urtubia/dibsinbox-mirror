@@ -73,7 +73,8 @@ docker compose exec api python -m app.cli send-sample --to acme-support@in.dibsi
 docker compose exec api python -m app.cli replay-inbound
 ```
 
-Outgoing mail is caught by Mailpit at http://localhost:8025.
+Outgoing mail is caught by Mailpit at http://localhost:8025. In production, email goes through
+Resend: see [docs/email-resend.md](docs/email-resend.md).
 
 After changing dependencies, run `docker compose restart api` or `docker compose restart web`
 (the containers run `uv sync` / `npm install` on start).

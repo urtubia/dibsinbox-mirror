@@ -43,4 +43,8 @@ def _default_provider() -> EmailProvider:
         from app.email.local import LocalProvider
 
         return LocalProvider(host=settings.smtp_host, port=settings.smtp_port)
+    if settings.email_provider == "resend":
+        from app.email.resend import ResendProvider
+
+        return ResendProvider(settings.resend_api_key, settings.resend_webhook_secret)
     raise RuntimeError(f"Unknown EMAIL_PROVIDER: {settings.email_provider}")
