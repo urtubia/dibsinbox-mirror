@@ -44,14 +44,14 @@ async def list_saved_replies(
 
 
 @router.post("", response_model=SavedReplyOut, status_code=201)
-async def create(body: SavedReplyIn, ctx: CtxDep):
+async def create_saved_reply(body: SavedReplyIn, ctx: CtxDep):
     sr = await saved_replies.create_saved_reply(ctx, **body.model_dump())
     await ctx.commit()
     return sr
 
 
 @router.patch("/{saved_reply_id}", response_model=SavedReplyOut)
-async def update(saved_reply_id: uuid.UUID, body: SavedReplyPatch, ctx: CtxDep):
+async def update_saved_reply(saved_reply_id: uuid.UUID, body: SavedReplyPatch, ctx: CtxDep):
     sr = await saved_replies.update_saved_reply(
         ctx, saved_reply_id, **body.model_dump(exclude_unset=True)
     )
@@ -60,13 +60,13 @@ async def update(saved_reply_id: uuid.UUID, body: SavedReplyPatch, ctx: CtxDep):
 
 
 @router.delete("/{saved_reply_id}", status_code=204)
-async def delete(saved_reply_id: uuid.UUID, ctx: CtxDep):
+async def delete_saved_reply(saved_reply_id: uuid.UUID, ctx: CtxDep):
     await saved_replies.delete_saved_reply(ctx, saved_reply_id)
     await ctx.commit()
     return Response(status_code=204)
 
 
 @router.get("/{saved_reply_id}/render", response_model=Rendered)
-async def render(saved_reply_id: uuid.UUID, conversation: str, ctx: CtxDep):
+async def render_saved_reply(saved_reply_id: uuid.UUID, conversation: str, ctx: CtxDep):
     """Body with placeholders (``{{customer.first_name}}`` …) filled for a conversation."""
     return Rendered(body=await saved_replies.render(ctx, saved_reply_id, conversation))

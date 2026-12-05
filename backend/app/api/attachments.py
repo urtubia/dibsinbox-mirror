@@ -23,7 +23,7 @@ class AttachmentOut(ORM):
 
 
 @router.post("", response_model=AttachmentOut, status_code=201)
-async def upload(ctx: CtxDep, file: UploadFile):
+async def upload_attachment(ctx: CtxDep, file: UploadFile):
     data = await file.read()
     att = await attachments.upload(
         ctx,
@@ -36,7 +36,7 @@ async def upload(ctx: CtxDep, file: UploadFile):
 
 
 @router.get("/{attachment_id}")
-async def download(ctx: CtxDep, attachment_id: uuid.UUID, download: bool = False):
+async def download_attachment(ctx: CtxDep, attachment_id: uuid.UUID, download: bool = False):
     att, data = await attachments.read(ctx, attachment_id)
     inline = att.content_type in INLINE_TYPES and not download
     disposition = "inline" if inline else "attachment"

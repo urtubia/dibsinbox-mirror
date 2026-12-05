@@ -54,7 +54,7 @@ async def list_conversations(
 
 
 @router.get("/counts")
-async def counts(ctx: CtxDep) -> dict:
+async def folder_counts(ctx: CtxDep) -> dict:
     return await conversations.folder_counts(ctx)
 
 

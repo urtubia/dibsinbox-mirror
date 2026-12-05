@@ -22,7 +22,8 @@ from app.oauth.service import AuthorizeRequest, OAuthError
 from app.services import workspaces
 from app.services.errors import Invalid, NotFound
 
-root_router = APIRouter(tags=["oauth"])
+# Protocol endpoints are for OAuth clients, not the web app: kept out of the generated client.
+root_router = APIRouter(tags=["oauth"], include_in_schema=False)
 router = APIRouter(tags=["oauth"])
 
 NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}

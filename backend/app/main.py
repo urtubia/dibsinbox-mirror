@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 
 from app.api import oauth, realtime
 from app.api.errors import install_error_handlers
@@ -38,6 +39,11 @@ async def lifespan(app: FastAPI):
         await dispose_engine()
 
 
+def _operation_id(route: APIRoute) -> str:
+    # Clean names for the generated TypeScript client (e.g. listConversations).
+    return route.name
+
+
 async def _ws_user(websocket, session):
     return await user_for_session(session, websocket.cookies.get(SESSION_COOKIE))
 
@@ -49,6 +55,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        generate_unique_id_function=_operation_id,
     )
     install_error_handlers(app)
     app.include_router(api_router)

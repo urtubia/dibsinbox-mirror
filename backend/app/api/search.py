@@ -19,7 +19,7 @@ class SearchOut(BaseModel):
 
 
 @router.get("/search", response_model=SearchOut)
-async def search(
+async def search_conversations(
     ctx: CtxDep,
     q: str,
     queue: Queue = "all",
