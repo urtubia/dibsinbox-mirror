@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, SessionDep
 from app.config import get_settings
+from app.oauth import clients
 from app.oauth import service as oauth
 from app.oauth.service import AuthorizeRequest, OAuthError
 from app.services import workspaces
@@ -81,6 +82,7 @@ async def authorize(req: AuthorizeParams, session: SessionDep):
     """Validate, then hand off to the web app, which signs the user in and asks for consent."""
     try:
         await oauth.validate_authorize(session, req)
+        await session.commit()  # keep a freshly fetched client metadata document cached
     except OAuthError as exc:
         if exc.redirect_uri:
             return RedirectResponse(exc.redirect_url(), status_code=302)
@@ -129,6 +131,21 @@ async def token(request: Request, session: SessionDep):
         return _oauth_json(exc)
     await session.commit()
     return JSONResponse(body, headers=NO_STORE)
+
+
+@root_router.post("/oauth/register", status_code=201)
+async def register_client(request: Request, session: SessionDep):
+    """RFC 7591 Dynamic Client Registration (fallback for clients without a metadata URL)."""
+    try:
+        meta = await request.json()
+        body = await clients.register(session, meta)
+    except ValueError:
+        err = clients.RegistrationError("invalid_client_metadata", "Body must be JSON")
+        return JSONResponse(err.body(), status_code=400, headers=NO_STORE)
+    except clients.RegistrationError as exc:
+        return JSONResponse(exc.body(), status_code=400, headers=NO_STORE)
+    await session.commit()
+    return JSONResponse(body, status_code=201, headers=NO_STORE)
 
 
 @root_router.post("/oauth/revoke")

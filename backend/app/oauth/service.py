@@ -81,6 +81,7 @@ def metadata() -> dict:
         "authorization_endpoint": f"{base}/oauth/authorize",
         "token_endpoint": f"{base}/oauth/token",
         "revocation_endpoint": f"{base}/oauth/revoke",
+        "registration_endpoint": f"{base}/oauth/register",
         "scopes_supported": list(SCOPES),
         "response_types_supported": ["code"],
         "response_modes_supported": ["query"],
@@ -143,6 +144,10 @@ def redirect_uri_matches(registered: list[str], given: str) -> bool:
 async def get_client(session: AsyncSession, client_id: str) -> OAuthClient | None:
     if not client_id:
         return None
+    from app.oauth.clients import is_metadata_url, metadata_client
+
+    if is_metadata_url(client_id):
+        return await metadata_client(session, client_id)
     return await session.scalar(select(OAuthClient).where(OAuthClient.client_id == client_id))
 
 
