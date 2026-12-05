@@ -19,14 +19,15 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, CreatedAt, UUIDPk
+from app.models.base import Base, CreatedAt, UUIDPk, utcnow
 from app.models.enums import ConversationStatus, MessageKind, MessageState, Via
 from app.models.tenancy import Mailbox, User, str_enum
 
 
 class UpdatedAt:
+    # App clock (like created_at) so the value is known after flush without a reload.
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
     )
 
 
