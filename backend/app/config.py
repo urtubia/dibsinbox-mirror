@@ -1,0 +1,44 @@
+"""Application configuration — everything comes from environment variables."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: Literal["dev", "test", "prod"] = "dev"
+    public_url: str = "http://localhost:8000"
+    web_url: str = "http://localhost:5173"
+    secret_key: str = "change-me"
+
+    database_url: str = "postgresql+asyncpg://dibs:dibs@localhost:5432/dibsinbox"
+    database_echo: bool = False
+
+    email_provider: Literal["local", "resend"] = "local"
+    inbound_domain: str = "in.dibsinbox.localhost"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    resend_api_key: str = ""
+    resend_webhook_secret: str = ""
+
+    s3_endpoint_url: str | None = "http://localhost:9000"
+    s3_bucket: str = "dibsinbox"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin"
+    s3_region: str = "us-east-1"
+    max_attachment_bytes: int = 25 * 1024 * 1024
+
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
+    @property
+    def is_dev(self) -> bool:
+        return self.app_env in ("dev", "test")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
