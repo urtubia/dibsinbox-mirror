@@ -34,3 +34,8 @@ class Invalid(DomainError):
 class Unauthenticated(DomainError):
     code = "unauthenticated"
     http_status = 401
+
+
+class RateLimited(DomainError):
+    code = "rate_limited"
+    http_status = 429

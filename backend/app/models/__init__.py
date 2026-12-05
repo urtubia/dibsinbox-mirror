@@ -1,5 +1,7 @@
 """SQLAlchemy models. Import every model here so Alembic sees it."""
 
+# Auth tables live in app.auth but must be registered on the same metadata.
+from app.auth.models import AuthSession, MagicLinkToken  # noqa: E402
 from app.models.base import Base
 from app.models.enums import (
     ActorKind,
@@ -22,6 +24,8 @@ from app.models.ops import Activity, InboundEvent
 from app.models.tenancy import Invite, Mailbox, Membership, User, Workspace
 
 __all__ = [
+    "AuthSession",
+    "MagicLinkToken",
     "Activity",
     "ActorKind",
     "Attachment",

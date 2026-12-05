@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api import (
     activity,
     attachments,
+    auth,
     conversations,
     dibs,
     health,
@@ -26,3 +27,4 @@ api_router.include_router(messages.router)
 api_router.include_router(tags.router)
 api_router.include_router(saved_replies.router)
 api_router.include_router(search.router)
+api_router.include_router(auth.router)

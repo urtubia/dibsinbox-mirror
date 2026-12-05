@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from app.api import realtime
 from app.api.errors import install_error_handlers
 from app.api.router import api_router
+from app.auth.service import SESSION_COOKIE, user_for_session
 from app.config import get_settings
 from app.db import dispose_engine
 from app.jobs import background_jobs
@@ -33,6 +34,10 @@ async def lifespan(app: FastAPI):
         await dispose_engine()
 
 
+async def _ws_user(websocket, session):
+    return await user_for_session(session, websocket.cookies.get(SESSION_COOKIE))
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="DibsInbox",
@@ -44,6 +49,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(api_router)
     app.include_router(realtime.router)
+    app.state.resolve_ws_user = _ws_user
     return app
 
 

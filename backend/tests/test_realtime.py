@@ -145,3 +145,16 @@ async def test_pg_bus_roundtrip():
     finally:
         await a.stop()
         await b.stop()
+
+
+async def test_websocket_authenticates_with_session_cookie(app, db, hub, outbox):
+    import re
+
+    maya = await make_user(db, "cookie@example.com", "Cookie")
+    ws = await make_workspace(db, owner=maya)
+    async with ws_client(app) as client:
+        await client.post("/api/auth/magic-link", json={"email": "cookie@example.com"})
+        token = re.search(r"token=([\w-]+)", outbox.sent[-1].text).group(1)
+        await client.post("/api/auth/magic-link/verify", json={"token": token})
+        async with aconnect_ws(f"/api/w/{ws.id}/realtime", client) as sock:
+            assert (await sock.receive_json())["type"] == "ready"
