@@ -27,6 +27,7 @@ from app.models import (
     MessageState,
     Via,
 )
+from app.services import attachments
 from app.services import threading as threads
 from app.services.activity import record_activity
 from app.services.context import Actor, Ctx
@@ -218,8 +219,8 @@ async def ingest(ctx: Ctx, mailbox: Mailbox, email: InboundEmail) -> IngestResul
     session.add(message)
     await session.flush()
 
-    for hook in _attachment_hooks:
-        await hook(ctx, message, email)
+    if email.attachments:
+        await attachments.store_inbound_attachments(ctx, message, email)
 
     record_activity(
         ctx,
@@ -234,14 +235,6 @@ async def ingest(ctx: Ctx, mailbox: Mailbox, email: InboundEmail) -> IngestResul
         message_id=str(message.id),
     )
     return IngestResult(message, conversation, created_conversation=created)
-
-
-# Attachment storage registers itself here (keeps the pipeline free of S3 details).
-_attachment_hooks: list = []
-
-
-def add_attachment_hook(hook) -> None:
-    _attachment_hooks.append(hook)
 
 
 async def pending_event_ids(session: AsyncSession, *, include_failed: bool = True) -> list:

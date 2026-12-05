@@ -77,3 +77,5 @@ docker compose exec api python -m app.cli replay-inbound
 ```
 
 Outgoing mail is caught by Mailpit at http://localhost:8025.
+
+After changing backend dependencies, run `docker compose restart api` (the container runs `uv sync` on start).

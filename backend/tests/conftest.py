@@ -16,6 +16,7 @@ from alembic import command  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import get_session  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.storage import MemoryStorage, set_storage  # noqa: E402
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -76,3 +77,11 @@ def app(db):
 async def client(app):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def memory_storage():
+    storage = MemoryStorage()
+    set_storage(storage)
+    yield storage
+    set_storage(None)
