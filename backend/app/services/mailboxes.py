@@ -26,6 +26,7 @@ async def _inbound_address(ctx: Ctx, name: str) -> str:
 
 
 async def list_mailboxes(ctx: Ctx) -> list[Mailbox]:
+    ctx.require_scope("inbox:read")
     rows = await ctx.session.execute(
         select(Mailbox).where(Mailbox.workspace_id == ctx.workspace_id).order_by(Mailbox.name)
     )

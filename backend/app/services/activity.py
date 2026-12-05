@@ -33,6 +33,7 @@ def record_activity(
 async def list_activity(
     ctx: Ctx, *, conversation_id: uuid.UUID | None = None, limit: int = 200
 ) -> list[Activity]:
+    ctx.require_scope("inbox:read")
     q = select(Activity).where(Activity.workspace_id == ctx.workspace_id)
     if conversation_id is not None:
         q = q.where(Activity.conversation_id == conversation_id)

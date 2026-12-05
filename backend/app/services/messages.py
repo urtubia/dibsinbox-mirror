@@ -213,7 +213,7 @@ async def send(
 
     Requires ``inbox:send`` — MCP clients only get it if the workspace allows sending.
     """
-    ctx.require_scope("inbox:send")
+    await ctx.require_send()
     msg = await get_message(ctx, message_id)
     await ctx.session.execute(select(Message.id).where(Message.id == msg.id).with_for_update())
     await ctx.session.refresh(msg)
@@ -299,7 +299,7 @@ async def reply(
     status_after: ConversationStatus | None = None,
 ) -> Message:
     """Write and send in one step (saves the draft first, so nothing is lost on failure)."""
-    ctx.require_scope("inbox:send")
+    await ctx.require_send()
     draft = await save_draft(
         ctx,
         ref,

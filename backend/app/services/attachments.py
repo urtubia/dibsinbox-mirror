@@ -96,6 +96,7 @@ async def upload(ctx: Ctx, *, filename: str, content_type: str, data: bytes) -> 
 
 
 async def get_attachment(ctx: Ctx, attachment_id: uuid.UUID) -> Attachment:
+    ctx.require_scope("inbox:read")
     return await ctx.get(Attachment, attachment_id, what="Attachment")
 
 

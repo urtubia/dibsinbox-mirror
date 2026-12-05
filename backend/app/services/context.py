@@ -69,12 +69,33 @@ class Ctx:
 
     # ---- authorization helpers ----
     def require_role(self, role: Role) -> None:
+        # Admin actions (settings, mailboxes, members, sending policy) are for people only;
+        # connected apps act with a member's rights at most.
+        if ROLE_RANK[role] > ROLE_RANK[Role.member] and self.actor.kind == ActorKind.agent:
+            raise Forbidden("Connected apps can't change workspace settings")
         if ROLE_RANK[self.actor.role] < ROLE_RANK[role]:
             raise Forbidden(f"Requires {role.value} role")
 
     def require_scope(self, scope: str) -> None:
         if scope not in self.actor.scopes:
             raise Forbidden(f"Requires the {scope} scope", scope=scope)
+
+    async def require_send(self) -> None:
+        """Sending needs ``inbox:send``; connected apps also need the workspace to allow it.
+
+        Checked live, so an admin turning sending off takes effect on existing tokens at once.
+        """
+        self.require_scope("inbox:send")
+        if self.actor.kind == ActorKind.agent:
+            from app.models import Workspace
+
+            ws = await self.session.get(Workspace, self.workspace_id)
+            if ws is None or not ws.mcp_send_enabled:
+                raise Forbidden(
+                    "Sending from connected apps is turned off for this workspace; "
+                    "save a draft for a teammate to review instead",
+                    scope="inbox:send",
+                )
 
     # ---- workspace scoping ----
     async def get(self, model: type[M], id_: uuid.UUID, *, what: str | None = None) -> M:

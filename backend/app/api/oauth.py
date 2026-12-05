@@ -175,6 +175,7 @@ class ConsentWorkspace(BaseModel):
     id: uuid.UUID
     name: str
     role: str
+    send_enabled: bool  # whether inbox:send can be granted in this workspace
 
 
 class ConsentInfo(BaseModel):
@@ -215,7 +216,10 @@ async def consent_info(req: AuthorizeParams, user: CurrentUser, session: Session
         logo_uri=client.logo_uri,
         redirect_host=urlsplit(req.redirect_uri).netloc,
         scopes=[ScopeOut(name=s, description=oauth.SCOPES[s]) for s in scopes],
-        workspaces=[ConsentWorkspace(id=w.id, name=w.name, role=role) for w, role in rows],
+        workspaces=[
+            ConsentWorkspace(id=w.id, name=w.name, role=role, send_enabled=w.mcp_send_enabled)
+            for w, role in rows
+        ],
     )
 
 

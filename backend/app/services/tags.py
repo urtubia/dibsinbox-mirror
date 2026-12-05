@@ -24,6 +24,7 @@ def _clean_name(name: str) -> str:
 
 async def list_tags(ctx: Ctx) -> list[tuple[Tag, int]]:
     """All tags with the number of conversations using each."""
+    ctx.require_scope("inbox:read")
     rows = await ctx.session.execute(
         select(Tag, func.count(conversation_tags.c.conversation_id))
         .outerjoin(conversation_tags, conversation_tags.c.tag_id == Tag.id)

@@ -97,6 +97,7 @@ def _first(name: str) -> str:
 
 async def render(ctx: Ctx, saved_reply_id: uuid.UUID, conversation_ref) -> str:
     """Fill placeholders for a specific conversation. Unknown placeholders are left as-is."""
+    ctx.require_scope("inbox:read")
     sr = await get_saved_reply(ctx, saved_reply_id)
     conv = await resolve(ctx, conversation_ref)
     user = await ctx.session.get(User, ctx.actor.user_id) if ctx.actor.user_id else None

@@ -18,8 +18,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.models import Membership, User, Workspace
+from app.models import ActorKind, Membership, Role, User, Workspace
 from app.oauth.models import OAuthAuthorizationCode, OAuthClient, OAuthGrant, OAuthToken
+from app.services.context import Actor
 
 SCOPES = {
     "inbox:read": "Read conversations, messages, contacts and tags",
@@ -224,6 +225,9 @@ async def approve(
     granted = [s for s in requested if scopes is None or s in scopes]
     if await session.get(Membership, (user.id, workspace_id)) is None:
         raise OAuthError("access_denied", "Not a member of that workspace", status=403)
+    workspace = await session.get(Workspace, workspace_id)
+    if not workspace.mcp_send_enabled:
+        granted = [s for s in granted if s != "inbox:send"]  # only grantable if allowed
     grant = OAuthGrant(
         client_id=req.client_id,
         user_id=user.id,
@@ -400,7 +404,7 @@ class TokenInfo:
     client_id: str
     user: User
     workspace: Workspace
-    role: str
+    role: Role
     scopes: frozenset[str]
 
 
@@ -422,13 +426,29 @@ async def resolve_access_token(session: AsyncSession, token: str | None) -> Toke
         grant.last_used_at = t
         await session.flush()
     membership = await session.get(Membership, (grant.user_id, grant.workspace_id))
+    workspace = await session.get(Workspace, grant.workspace_id)
+    scopes = frozenset(grant.scopes.split()) - {"offline_access"}
+    if not workspace.mcp_send_enabled:
+        scopes -= {"inbox:send"}  # the workspace turned sending off after consent
     return TokenInfo(
         grant_id=grant.id,
         client_id=grant.client_id,
         user=await session.get(User, grant.user_id),
-        workspace=await session.get(Workspace, grant.workspace_id),
+        workspace=workspace,
         role=membership.role,
-        scopes=frozenset(grant.scopes.split()) - {"offline_access"},
+        scopes=scopes,
+    )
+
+
+def actor_for(info: TokenInfo) -> Actor:
+    """The service-layer identity for a request made with an access token."""
+    return Actor(
+        user_id=info.user.id,
+        workspace_id=info.workspace.id,
+        kind=ActorKind.agent,
+        role=info.role,
+        oauth_client_id=info.client_id,
+        scopes=info.scopes,
     )
 
 
