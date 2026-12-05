@@ -140,3 +140,72 @@ async def test_whoami_reflects_token(app, mcp, world):
     assert me["user"]["email"] == "maya@acme.test"
     assert me["workspace"]["id"] == str(world["ws"].id)
     assert me["scopes"] == ["inbox:read", "inbox:write"] and me["can_send"] is False
+
+
+# ------------------------------------------------------------------ read tools (#26)
+
+
+@pytest.fixture
+async def inbox(db, world):
+    from app.services import assignment, messages
+    from tests.factories import add_member, ctx_for, deliver_email, make_mailbox
+
+    sam = await make_user(db, "sam@acme.test", "Sam")
+    await add_member(db, world["ws"], sam)
+    support = await make_mailbox(db, world["ws"], "Support")
+    billing = await make_mailbox(db, world["ws"], "Billing")
+    await deliver_email(db, support, subject="Order late", text="Where is order 1234?")
+    await deliver_email(
+        db, billing, subject="Refund please", text="Refund my invoice", from_email="pat@example.com"
+    )
+    human = ctx_for(db, world["ws"], world["maya"])
+    await assignment.assign_to_me(human, 1)
+    await messages.add_note(human, 1, body_text="Checked the warehouse")
+    await human.commit()
+    return dict(sam=sam, support=support, billing=billing)
+
+
+async def test_list_conversations_filters(app, mcp, inbox):
+    async with running(app):
+        all_ = await mcp.call("list_conversations")
+        assert [c["number"] for c in all_["conversations"]] == [2, 1]
+        first = all_["conversations"][1]
+        assert first["assignee"] == "Maya" and first["mailbox"] == "Support"
+        assert first["customer"] == "Casey Customer <customer@example.com>"
+        mine = await mcp.call("list_conversations", queue="mine")
+        assert [c["number"] for c in mine["conversations"]] == [1]
+        unassigned = await mcp.call("list_conversations", queue="unassigned")
+        assert [c["number"] for c in unassigned["conversations"]] == [2]
+        billing = await mcp.call("list_conversations", mailbox="billing")
+        assert [c["number"] for c in billing["conversations"]] == [2]
+        err = await mcp.call_error("list_conversations", mailbox="nope")
+        assert "list_mailboxes" in err
+
+
+async def test_get_conversation(app, mcp, inbox):
+    async with running(app):
+        conv = await mcp.call("get_conversation", number=1)
+        assert conv["subject"] == "Order late"
+        kinds = [(m["kind"], m.get("author") or m.get("from")) for m in conv["messages"]]
+        assert kinds == [("inbound", "Casey Customer <customer@example.com>"), ("note", "Maya")]
+        assert "order 1234" in conv["messages"][0]["text"]
+        err = await mcp.call_error("get_conversation", number=999)
+        assert "not found" in err.lower()
+
+
+async def test_search_and_lists(app, mcp, inbox):
+    async with running(app):
+        found = await mcp.call("search_conversations", query="refund")
+        assert [c["number"] for c in found["conversations"]] == [2]
+        mbs = await mcp.call("list_mailboxes")
+        assert {m["name"] for m in mbs["mailboxes"]} == {"Support", "Billing"}
+        members = await mcp.call("list_members")
+        assert {m["email"] for m in members["members"]} == {"maya@acme.test", "sam@acme.test"}
+        assert (await mcp.call("list_saved_replies"))["saved_replies"] == []
+
+
+async def test_read_tools_need_read_scope(app, client, world, inbox):
+    token = await get_token(client, world, scope="offline_access inbox:write")
+    async with running(app):
+        err = await Mcp(client, token).call_error("list_conversations")
+        assert "inbox:read" in err
