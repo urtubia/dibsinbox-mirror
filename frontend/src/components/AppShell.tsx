@@ -29,7 +29,7 @@ export function AppShell() {
           Mine
         </NavItem>
         <NavItem to="/" icon={<Users className="size-4" />}>
-          No dibs
+          Unassigned
         </NavItem>
         <div className="mt-auto">
           <NavItem to="/" icon={<Settings className="size-4" />}>

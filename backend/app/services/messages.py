@@ -22,7 +22,7 @@ from app.models import (
     MessageKind,
     MessageState,
 )
-from app.services import attachments, conversations, dibs
+from app.services import assignment, attachments, conversations
 from app.services.activity import record_activity
 from app.services.context import Ctx
 from app.services.errors import Conflict, Invalid
@@ -276,9 +276,9 @@ async def send(
         message_id=msg.id,
         to=[a["email"] for a in msg.to],
     )
-    # Every email gets claimed: replying to an unclaimed conversation calls dibs.
+    # Replying to an unassigned conversation assigns it to the person who replied.
     if conv.assignee_id is None and ctx.actor.user_id is not None:
-        await dibs.assign(ctx, conv.id, ctx.actor.user_id)
+        await assignment.assign(ctx, conv.id, ctx.actor.user_id)
     if status_after is not None:
         await conversations.set_status(ctx, conv.id, status_after)
     ctx.emit("message.updated", conversation_id=str(conv.id), message_id=str(msg.id))

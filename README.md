@@ -1,19 +1,13 @@
 # DibsInbox ✋
 
-**DibsInbox** is a modern shared helpdesk inbox — call it, close it. Every email gets claimed.
+**DibsInbox** is a shared helpdesk inbox for support teams: conversations come in by email, get
+assigned to a teammate, answered, and closed.
 
 It starts deliberately small (a solid shared inbox for a support team) and is **AI-first**: nearly all
 core functionality is available through a remote **MCP** server, targeting Claude first.
 
-## Vocabulary
-
-| Term | Meaning |
-| --- | --- |
-| **Call dibs** | Assign a conversation to yourself |
-| **Dibsed** | Claimed (has an assignee) |
-| **Pass the dibs** | Reassign to someone else |
-| **No dibs** | The unassigned queue |
-| **Dibs collision** | Two people replying at once |
+The app uses standard helpdesk terms throughout — conversations, assignee, unassigned,
+assign to me, open / pending / closed / spam, snooze, notes, drafts, saved replies, tags.
 
 ## Principles
 

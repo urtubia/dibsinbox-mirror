@@ -106,7 +106,7 @@ async def test_role_rules(db):
     await workspaces.change_role(as_owner, owner.id, Role.admin)  # now there's another owner
 
 
-async def test_removing_member_releases_their_dibs(db):
+async def test_removing_member_unassigns_their_conversations(db):
     owner = await make_user(db, "o@x.test")
     sam = await make_user(db, "sam@x.test")
     ws = await make_workspace(db, owner=owner)

@@ -10,7 +10,7 @@ from httpx_ws.transport import ASGIWebSocketTransport
 from app.config import get_settings
 from app.realtime.bus import PgBus
 from app.realtime.hub import Hub, set_hub
-from app.services import dibs
+from app.services import assignment
 from app.services.context import add_event_listener, remove_event_listener
 from tests.factories import (
     add_member,
@@ -73,7 +73,7 @@ async def test_events_are_pushed_after_commit(app, world, hub, db):
     async with ws_client(app) as client, aconnect_ws(url, client) as ws:
         assert (await ws.receive_json())["type"] == "ready"
         ctx = ctx_for(db, world["ws"], world["sam"])
-        await dibs.call_dibs(ctx, world["conv"].id)
+        await assignment.assign_to_me(ctx, world["conv"].id)
         await ctx.commit()
         msg = await recv_until(ws, lambda m: m["type"] == "conversation.assigned")
         assert msg["conversation_id"] == str(world["conv"].id)

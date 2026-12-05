@@ -145,7 +145,7 @@ async def remove_member(ctx: Ctx, user_id: uuid.UUID) -> None:
         _check_can_manage(ctx, m.role)
     if m.role == Role.owner and await _owner_count(ctx) <= 1:
         raise Conflict("A workspace needs at least one owner")
-    # Their dibs go back to the "No dibs" queue.
+    # Their conversations go back to the unassigned queue.
     released = await ctx.session.execute(
         update(Conversation)
         .where(Conversation.workspace_id == ctx.workspace_id, Conversation.assignee_id == user_id)

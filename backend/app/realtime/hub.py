@@ -1,4 +1,4 @@
-"""WebSocket fan-out, presence and dibs-collision detection.
+"""WebSocket fan-out, presence and collision detection (two people replying at once).
 
 Every API process has one ``Hub``. Domain events and presence updates are published on the
 bus; every hub receives them and pushes to its own sockets. Presence is ephemeral (memory

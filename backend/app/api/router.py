@@ -2,10 +2,10 @@ from fastapi import APIRouter
 
 from app.api import (
     activity,
+    assignment,
     attachments,
     auth,
     conversations,
-    dibs,
     health,
     inbound,
     messages,
@@ -22,7 +22,7 @@ api_router.include_router(inbound.router)
 api_router.include_router(attachments.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(conversations.router)
-api_router.include_router(dibs.router)
+api_router.include_router(assignment.router)
 api_router.include_router(messages.router)
 api_router.include_router(tags.router)
 api_router.include_router(saved_replies.router)

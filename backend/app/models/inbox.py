@@ -75,7 +75,7 @@ class Conversation(UUIDPk, CreatedAt, UpdatedAt, Base):
     status: Mapped[ConversationStatus] = mapped_column(
         str_enum(ConversationStatus), default=ConversationStatus.open
     )
-    # The dibs: who owns this conversation (null = "No dibs").
+    # Who owns this conversation (null = unassigned).
     assignee_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )

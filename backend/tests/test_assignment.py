@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Activity, Conversation, Role
-from app.services import dibs
+from app.services import assignment
 from app.services.errors import Conflict, Invalid
 from tests.factories import (
     add_member,
@@ -31,21 +31,22 @@ async def world(db):
     return dict(maya=maya, sam=sam, ws=ws, conv=conv)
 
 
-async def test_call_dibs_then_collision_then_force(client, world):
+async def test_assign_to_me_then_conflict_then_force(client, world):
     base = f"/api/w/{world['ws'].id}/conversations/1"
-    r = await client.post(f"{base}/dibs", headers=MAYA)
+    r = await client.post(f"{base}/assign-to-me", headers=MAYA)
     assert r.status_code == 200 and r.json()["assignee"]["name"] == "Maya"
 
-    r = await client.post(f"{base}/dibs", headers=SAM)
+    r = await client.post(f"{base}/assign-to-me", headers=SAM)
     assert r.status_code == 409
+    assert r.json()["reason"] == "already_assigned"
     assert r.json()["assignee_name"] == "Maya"
-    assert "collision" in r.json()["message"]
+    assert r.json()["message"] == "Already assigned to Maya"
 
-    r = await client.post(f"{base}/dibs", json={"force": True}, headers=SAM)
+    r = await client.post(f"{base}/assign-to-me", json={"force": True}, headers=SAM)
     assert r.status_code == 200 and r.json()["assignee"]["name"] == "Sam"
 
 
-async def test_pass_the_dibs_and_unassign(client, world):
+async def test_reassign_and_unassign(client, world):
     base = f"/api/w/{world['ws'].id}/conversations/1"
     r = await client.post(f"{base}/assign", json={"user_id": str(world["sam"].id)}, headers=MAYA)
     assert r.json()["assignee"]["email"] == "sam@acme.test"
@@ -66,13 +67,13 @@ async def test_pass_the_dibs_and_unassign(client, world):
 async def test_cannot_assign_non_member(db, world):
     stranger = await make_user(db, "x@else.test")
     with pytest.raises(Invalid):
-        await dibs.assign(ctx_for(db, world["ws"], world["maya"]), 1, stranger.id)
+        await assignment.assign(ctx_for(db, world["ws"], world["maya"]), 1, stranger.id)
 
 
 async def test_noop_assignment_records_nothing(db, world):
     ctx = ctx_for(db, world["ws"], world["maya"])
-    await dibs.call_dibs(ctx, 1)
-    await dibs.call_dibs(ctx, 1)
+    await assignment.assign_to_me(ctx, 1)
+    await assignment.assign_to_me(ctx, 1)
     from sqlalchemy import func, select
 
     n = await db.scalar(
@@ -84,8 +85,8 @@ async def test_noop_assignment_records_nothing(db, world):
     assert n == 1
 
 
-async def test_simultaneous_dibs_exactly_one_wins(engine):
-    """Two people call dibs at the same moment in separate transactions."""
+async def test_simultaneous_assign_to_me_exactly_one_wins(engine):
+    """Two people click "Assign to me" at the same moment, in separate transactions."""
     async with AsyncSession(engine, expire_on_commit=False) as s:
         maya = await make_user(s, "race-maya@acme.test")
         sam = await make_user(s, "race-sam@acme.test")
@@ -99,7 +100,7 @@ async def test_simultaneous_dibs_exactly_one_wins(engine):
         async def attempt(user):
             async with AsyncSession(engine) as s:
                 try:
-                    await dibs.call_dibs(ctx_for(s, ws, user), conv.id)
+                    await assignment.assign_to_me(ctx_for(s, ws, user), conv.id)
                     await s.commit()
                     return user.id
                 except Conflict:

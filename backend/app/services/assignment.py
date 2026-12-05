@@ -1,4 +1,4 @@
-"""Dibs: who owns a conversation. ``assignee_id`` + an activity row on every change."""
+"""Conversation assignment: ``assignee_id`` + an activity row on every change."""
 
 import uuid
 
@@ -14,7 +14,7 @@ from app.services.workspaces import is_member
 
 async def _lock(ctx: Ctx, ref) -> Conversation:
     conv = await resolve(ctx, ref)
-    # Row lock: two people calling dibs at once serialize here, and the loser sees the winner.
+    # Row lock: two people assigning at once serialize here, and the second sees the first.
     await ctx.session.execute(
         select(Conversation.id).where(Conversation.id == conv.id).with_for_update()
     )
@@ -25,9 +25,10 @@ async def _lock(ctx: Ctx, ref) -> Conversation:
 async def assign(
     ctx: Ctx, ref, user_id: uuid.UUID | None, *, if_unassigned: bool = False
 ) -> Conversation:
-    """Pass the dibs to ``user_id`` (None = back to "No dibs").
+    """Assign the conversation to ``user_id`` (None = unassign).
 
-    ``if_unassigned`` turns a would-be steal into a 409 "dibs collision".
+    With ``if_unassigned``, a conversation already assigned to someone else raises a 409
+    ``already_assigned`` conflict instead of being reassigned.
     """
     ctx.require_scope("inbox:write")
     conv = await _lock(ctx, ref)
@@ -36,10 +37,12 @@ async def assign(
         return conv
     if if_unassigned and previous is not None:
         holder = await ctx.session.get(User, previous)
+        name = holder.name or holder.email
         raise Conflict(
-            f"Dibs collision: {holder.name or holder.email} already has dibs",
+            f"Already assigned to {name}",
+            reason="already_assigned",
             assignee_id=str(previous),
-            assignee_name=holder.name or holder.email,
+            assignee_name=name,
         )
     if user_id is not None and not await is_member(ctx, user_id):
         raise Invalid("Assignee must be a member of this workspace")
@@ -65,10 +68,10 @@ async def assign(
     return conv
 
 
-async def call_dibs(ctx: Ctx, ref, *, force: bool = False) -> Conversation:
-    """Assign to me. Refuses to take a conversation someone else has unless ``force``."""
+async def assign_to_me(ctx: Ctx, ref, *, force: bool = False) -> Conversation:
+    """Assign to the acting user. Won't take over someone else's conversation unless ``force``."""
     if ctx.actor.user_id is None:
-        raise Invalid("Only a person can call dibs")
+        raise Invalid("Only a person can be assigned")
     return await assign(ctx, ref, ctx.actor.user_id, if_unassigned=not force)
 
 

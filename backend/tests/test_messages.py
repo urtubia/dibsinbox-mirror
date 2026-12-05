@@ -89,7 +89,7 @@ async def test_reply_sends_with_threading_signature_and_claims(client, world, ou
 
     conv = (await client.get(f"{base(world)}/conversations/1", headers=MAYA)).json()
     assert conv["status"] == "pending"
-    assert conv["assignee"]["name"] == "Maya"  # replying called dibs
+    assert conv["assignee"]["name"] == "Maya"  # replying assigned it
     assert conv["preview"] == "We're on it!"
     actions = [a["action"] for a in conv["activity"]]
     assert actions[-4:] == [
