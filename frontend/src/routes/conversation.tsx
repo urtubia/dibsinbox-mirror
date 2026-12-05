@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 
 import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
 import { Composer, type ComposerHandle } from '@/components/Composer'
+import { ConversationActions } from '@/components/ConversationActions'
 import { EmailFrame } from '@/components/EmailFrame'
 import { hasQuotedHtml } from '@/lib/email'
 import { TagChip } from '@/components/TagChip'
@@ -20,6 +21,7 @@ import {
   formatDateTime,
   memberNames,
 } from '@/lib/conversation'
+import { useConversationActions } from '@/lib/actions'
 import { membersQuery } from '@/lib/inbox'
 import { useMe } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -183,6 +185,7 @@ export function ConversationPage() {
   const conv = useQuery(conversationQuery(workspaceId, number))
   const members = useQuery(membersQuery(workspaceId))
   const names = useMemo(() => memberNames(members.data), [members.data])
+  const actions = useConversationActions(workspaceId, Number(number), me.user)
 
   const timeline = useMemo<TimelineItem[]>(() => {
     if (!conv.data) return []
@@ -216,7 +219,10 @@ export function ConversationPage() {
           <StatusBadge status={c.status} />
           {c.snoozed_until && <span>Snoozed until {formatDateTime(c.snoozed_until)}</span>}
         </div>
-        <h1 className="text-lg font-semibold">{c.subject || '(no subject)'}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="min-w-0 text-lg font-semibold">{c.subject || '(no subject)'}</h1>
+          <ConversationActions c={c} actions={actions} workspaceId={workspaceId} />
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {c.contact && (
             <span>
