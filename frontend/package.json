@@ -19,6 +19,7 @@
     "@tanstack/react-router": "^1.171.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dompurify": "^3.5.1",
     "lucide-react": "^1.88.0",
     "radix-ui": "^1.8.2",
     "react": "^19.3.1",

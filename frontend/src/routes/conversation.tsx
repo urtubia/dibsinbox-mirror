@@ -1,13 +1,233 @@
+import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { Paperclip, StickyNote } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
+import { EmailFrame } from '@/components/EmailFrame'
+import { hasQuotedHtml } from '@/lib/email'
+import { TagChip } from '@/components/TagChip'
+import { UserAvatar } from '@/components/UserAvatar'
+import {
+  actorLabel,
+  attachmentUrl,
+  conversationQuery,
+  describeActivity,
+  formatBytes,
+  formatDateTime,
+  memberNames,
+} from '@/lib/conversation'
+import { membersQuery } from '@/lib/inbox'
+import { cn } from '@/lib/utils'
 
 const route = getRouteApi('/_authed/w/$workspaceId/_inbox/c/$number')
 
-/** Right pane: one conversation (full view in #31). */
-export function ConversationPage() {
-  const { number } = route.useParams()
+const STATUS_STYLES: Record<string, string> = {
+  open: 'bg-green-500/15 text-green-700 dark:text-green-300',
+  pending: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-300',
+  closed: 'bg-muted text-muted-foreground',
+  spam: 'bg-red-500/15 text-red-700 dark:text-red-300',
+}
+
+export function StatusBadge({ status }: { status: string }) {
   return (
-    <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-      Conversation #{number}
+    <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium capitalize', STATUS_STYLES[status])}>
+      {status}
+    </span>
+  )
+}
+
+function Attachments({ items }: { items: AttachmentBrief[] }) {
+  const { workspaceId } = route.useParams()
+  const files = items.filter((a) => !a.content_id) // inline images are shown in the body
+  if (files.length === 0) return null
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {files.map((a) => (
+        <li key={a.id}>
+          <a
+            href={attachmentUrl(workspaceId, a.id, true)}
+            className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-accent"
+          >
+            <Paperclip className="size-3.5" />
+            <span className="max-w-48 truncate">{a.filename}</span>
+            <span className="text-muted-foreground">{formatBytes(a.size)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function MessageBody({ m }: { m: MessageOut }) {
+  const { workspaceId } = route.useParams()
+  const [showQuoted, setShowQuoted] = useState(false)
+  const cidUrls = useMemo(
+    () =>
+      Object.fromEntries(
+        (m.attachments ?? [])
+          .filter((a) => a.content_id)
+          .map((a) => [a.content_id!.replace(/^<|>$/g, ''), attachmentUrl(workspaceId, a.id)]),
+      ),
+    [m.attachments, workspaceId],
+  )
+  const isInbound = m.kind === 'inbound'
+  const html = isInbound && m.body_html.trim() ? m.body_html : null
+  const quoted = html
+    ? hasQuotedHtml(html)
+    : m.body_stripped.trim().length > 0 && m.body_stripped.trim() !== m.body_text.trim()
+
+  return (
+    <div>
+      {html ? (
+        <EmailFrame html={html} cidUrls={cidUrls} showQuoted={showQuoted} />
+      ) : (
+        <div className="text-sm whitespace-pre-wrap break-words">
+          {isInbound && !showQuoted && m.body_stripped ? m.body_stripped : m.body_text}
+        </div>
+      )}
+      {quoted && (
+        <button
+          type="button"
+          className="mt-2 rounded bg-muted px-1.5 text-xs text-muted-foreground hover:bg-accent"
+          onClick={() => setShowQuoted((v) => !v)}
+          aria-expanded={showQuoted}
+        >
+          {showQuoted ? 'Hide quoted text' : '•••  Show quoted text'}
+        </button>
+      )}
+      <Attachments items={m.attachments ?? []} />
+    </div>
+  )
+}
+
+function MessageCard({ m, names }: { m: MessageOut; names: Map<string, string> }) {
+  const author =
+    m.kind === 'inbound'
+      ? m.from?.name || m.from?.email || 'Customer'
+      : actorLabel(names, m.author_user_id, m.oauth_client_id)
+  const isNote = m.kind === 'note'
+  const isDraft = m.state === 'draft'
+  const label = isNote
+    ? 'Internal note'
+    : isDraft
+      ? 'Draft reply — not sent'
+      : m.kind === 'reply'
+        ? `Replied to ${m.to.map((a) => a.name || a.email).join(', ')}`
+        : m.from?.email
+  return (
+    <article
+      aria-label={isNote ? 'Note' : isDraft ? 'Draft' : 'Message'}
+      className={cn(
+        'rounded-lg border p-4',
+        m.kind === 'reply' && !isDraft && 'border-primary/30 bg-primary/5',
+        isNote && 'border-yellow-300 bg-yellow-50 dark:border-yellow-700/50 dark:bg-yellow-950/30',
+        isDraft && 'border-dashed bg-muted/30',
+        m.state === 'failed' && 'border-destructive/50',
+      )}
+    >
+      <header className="mb-2 flex items-center gap-2">
+        {isNote ? (
+          <StickyNote className="size-5 text-yellow-600" />
+        ) : (
+          <UserAvatar name={author} />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{author}</p>
+          <p className="truncate text-xs text-muted-foreground">{label}</p>
+        </div>
+        <time className="shrink-0 text-xs text-muted-foreground" dateTime={m.created_at}>
+          {formatDateTime(m.sent_at ?? m.created_at)}
+        </time>
+      </header>
+      <MessageBody m={m} />
+      {m.state === 'failed' && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          Not sent: {m.error ?? 'unknown error'}
+        </p>
+      )}
+    </article>
+  )
+}
+
+type TimelineItem =
+  | { kind: 'message'; at: string; message: MessageOut }
+  | { kind: 'event'; at: string; activity: ActivityOut; text: string }
+
+export function ConversationPage() {
+  const { workspaceId, number } = route.useParams()
+  const conv = useQuery(conversationQuery(workspaceId, number))
+  const members = useQuery(membersQuery(workspaceId))
+  const names = useMemo(() => memberNames(members.data), [members.data])
+
+  const timeline = useMemo<TimelineItem[]>(() => {
+    if (!conv.data) return []
+    const items: TimelineItem[] = conv.data.messages.map((m) => ({
+      kind: 'message',
+      at: m.created_at,
+      message: m,
+    }))
+    for (const a of conv.data.activity) {
+      const text = describeActivity(a, names)
+      if (text) items.push({ kind: 'event', at: a.created_at, activity: a, text })
+    }
+    return items.sort((x, y) => x.at.localeCompare(y.at))
+  }, [conv.data, names])
+
+  if (conv.isPending) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
+  if (conv.isError) {
+    return (
+      <p role="alert" className="p-6 text-sm text-destructive">
+        {conv.error.message}
+      </p>
+    )
+  }
+  const c = conv.data
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex flex-col gap-1 border-b px-6 py-4">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>#{c.number}</span>
+          <span>·</span>
+          <span>{c.mailbox.name}</span>
+          <StatusBadge status={c.status} />
+          {c.snoozed_until && <span>Snoozed until {formatDateTime(c.snoozed_until)}</span>}
+        </div>
+        <h1 className="text-lg font-semibold">{c.subject || '(no subject)'}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {c.contact && (
+            <span>
+              {c.contact.name ? `${c.contact.name} · ` : ''}
+              {c.contact.email}
+            </span>
+          )}
+          <span>·</span>
+          <span>{c.assignee ? `Assigned to ${c.assignee.name || c.assignee.email}` : 'Unassigned'}</span>
+          {c.tags.map((t) => (
+            <TagChip key={t.id} name={t.name} color={t.color} />
+          ))}
+        </div>
+      </header>
+      <ol className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-4" aria-label="Timeline">
+        {timeline.map((item) =>
+          item.kind === 'message' ? (
+            <li key={item.message.id}>
+              <MessageCard m={item.message} names={names} />
+            </li>
+          ) : (
+            <li
+              key={item.activity.id}
+              className="flex items-center gap-2 px-1 text-xs text-muted-foreground"
+            >
+              <span className="h-px flex-1 bg-border" />
+              <span>
+                {item.text} · {formatDateTime(item.at)}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </li>
+          ),
+        )}
+      </ol>
     </div>
   )
 }
