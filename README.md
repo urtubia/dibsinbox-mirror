@@ -1,0 +1,45 @@
+# DibsInbox ✋
+
+**DibsInbox** is a modern shared helpdesk inbox — call it, close it. Every email gets claimed.
+
+It starts deliberately small (a solid shared inbox for a support team) and is **AI-first**: nearly all
+core functionality is available through a remote **MCP** server, targeting Claude first.
+
+## Vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| **Call dibs** | Assign a conversation to yourself |
+| **Dibsed** | Claimed (has an assignee) |
+| **Pass the dibs** | Reassign to someone else |
+| **No dibs** | The unassigned queue |
+| **Dibs collision** | Two people replying at once |
+
+## Principles
+
+1. Start small.
+2. One service layer, two front doors — REST (for the React app) and MCP both call the same services.
+3. Draft first, send second — Claude creates drafts; direct sending is an opt-in workspace setting enforced by OAuth scope.
+4. Everything is attributable — "Claude, on behalf of Maya" in one activity log.
+5. Runs anywhere — `docker compose up`.
+6. No built-in LLM in v1 — Claude via MCP *is* the AI layer.
+
+## Layout
+
+```
+backend/    FastAPI app (api, mcp, services, models, email, auth), Alembic
+frontend/   Vite + React + TypeScript SPA
+compose.yaml / compose.prod.yml / Caddyfile
+```
+
+## Quick start (dev)
+
+```bash
+cp .env.example .env
+docker compose up
+```
+
+- Web app: http://localhost:5173
+- API: http://localhost:8000/api (docs at `/api/docs`)
+- Mailpit (outgoing mail): http://localhost:8025
+- MinIO console: http://localhost:9001
