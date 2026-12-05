@@ -1,20 +1,128 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import type { QueryClient } from '@tanstack/react-query'
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+  type RouterHistory,
+} from '@tanstack/react-router'
+import { Toaster } from 'sonner'
 
+import { isApiError } from '@/api/client'
 import { AppShell } from '@/components/AppShell'
+import { lastWorkspace, meQuery, queryClient as defaultQueryClient, rememberWorkspace } from '@/lib/session'
+import { ConsentPage } from '@/routes/consent'
 import { InboxPage } from '@/routes/index'
+import { LoginPage } from '@/routes/login'
+import { VerifyPage } from '@/routes/verify'
+import { WelcomePage } from '@/routes/welcome'
 
-const rootRoute = createRootRoute({ component: AppShell })
+type RouterContext = { queryClient: QueryClient }
 
-const indexRoute = createRoute({
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: () => (
+    <>
+      <Outlet />
+      <Toaster position="bottom-right" richColors />
+    </>
+  ),
+})
+
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
+
+const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: (s: Record<string, unknown>): { next?: string; error?: string } => ({
+    next: str(s.next),
+    error: str(s.error),
+  }),
+  component: LoginPage,
+})
+
+const verifyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/auth/verify',
+  validateSearch: (s: Record<string, unknown>): { token?: string } => ({ token: str(s.token) }),
+  component: VerifyPage,
+})
+
+/** Everything below requires a signed-in user. */
+const authedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: '_authed',
+  beforeLoad: async ({ context, location }) => {
+    try {
+      return { me: await context.queryClient.ensureQueryData(meQuery) }
+    } catch (error) {
+      if (isApiError(error, 401)) {
+        throw redirect({ to: '/login', search: { next: location.href } })
+      }
+      throw error
+    }
+  },
+  component: Outlet,
+})
+
+const homeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/',
+  beforeLoad: ({ context }) => {
+    const { workspaces } = context.me
+    if (workspaces.length === 0) throw redirect({ to: '/welcome' })
+    const last = lastWorkspace()
+    const ws = workspaces.find((w) => w.id === last) ?? workspaces[0]
+    throw redirect({ to: '/w/$workspaceId', params: { workspaceId: ws.id } })
+  },
+})
+
+const welcomeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/welcome',
+  component: WelcomePage,
+})
+
+const consentRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/consent',
+  component: ConsentPage,
+})
+
+const workspaceRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/w/$workspaceId',
+  beforeLoad: ({ context, params }) => {
+    const ws = context.me.workspaces.find((w) => w.id === params.workspaceId)
+    if (!ws) throw redirect({ to: '/' })
+    rememberWorkspace(ws.id)
+    return { workspace: ws }
+  },
+  component: AppShell,
+})
+
+const inboxRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
   path: '/',
   component: InboxPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute])
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  verifyRoute,
+  authedRoute.addChildren([
+    homeRoute,
+    welcomeRoute,
+    consentRoute,
+    workspaceRoute.addChildren([inboxRoute]),
+  ]),
+])
 
-export function makeRouter() {
-  return createRouter({ routeTree })
+export function makeRouter(
+  queryClient: QueryClient = defaultQueryClient,
+  history?: RouterHistory,
+) {
+  return createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent', history })
 }
 
 export const router = makeRouter()

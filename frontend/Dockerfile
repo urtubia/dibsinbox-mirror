@@ -8,7 +8,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 FROM deps AS dev
 COPY . .
 EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+# node_modules lives in a volume: install on start so new dependencies show up after a restart.
+CMD ["sh", "-c", "npm install --no-audit --no-fund && exec npm run dev -- --host 0.0.0.0"]
 
 # ---- build: static assets (served by Caddy in production) ----
 FROM deps AS build
