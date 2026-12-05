@@ -8,6 +8,7 @@ from app.api import (
     health,
     inbound,
     messages,
+    tags,
     workspaces,
 )
 
@@ -20,3 +21,4 @@ api_router.include_router(workspaces.router)
 api_router.include_router(conversations.router)
 api_router.include_router(dibs.router)
 api_router.include_router(messages.router)
+api_router.include_router(tags.router)
