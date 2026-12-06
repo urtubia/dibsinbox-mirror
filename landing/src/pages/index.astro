@@ -4,6 +4,8 @@ import Base from '../layouts/Base.astro'
 
 const APP_URL = import.meta.env.PUBLIC_APP_URL ?? 'https://app.dibsinbox.com'
 const CONTACT = 'support@dibsinbox.com'
+// Access requests land in their own DibsInbox mailbox.
+const REQUEST_ACCESS = 'request-access@dibsinbox.com'
 
 const features = [
   {
@@ -68,7 +70,7 @@ const faqs = [
   },
   {
     q: 'How do I get access?',
-    a: `DibsInbox is invitation-only for now. Email ${CONTACT} and tell us a little about your team.`,
+    a: `DibsInbox is invitation-only for now. Email ${REQUEST_ACCESS} and tell us a little about your team.`,
   },
 ]
 ---
@@ -113,7 +115,7 @@ const faqs = [
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a
-            href={`mailto:${CONTACT}?subject=DibsInbox%20access`}
+            href={`mailto:${REQUEST_ACCESS}?subject=DibsInbox%20access`}
             class="rounded-lg bg-brand px-5 py-2.5 font-medium text-white shadow-sm hover:bg-brand-dark"
           >
             Request access
@@ -245,7 +247,7 @@ const faqs = [
           We're onboarding teams by invitation. Tell us about yours.
         </p>
         <a
-          href={`mailto:${CONTACT}?subject=DibsInbox%20access`}
+          href={`mailto:${REQUEST_ACCESS}?subject=DibsInbox%20access`}
           class="mt-8 inline-block rounded-lg bg-brand px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark"
         >
           Request access
