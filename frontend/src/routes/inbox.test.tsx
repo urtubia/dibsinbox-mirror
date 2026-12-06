@@ -91,3 +91,28 @@ test('relative time', () => {
   expect(relativeTime('2026-12-04T20:00:00', now)).toBe('Yesterday')
   expect(relativeTime('2025-03-04T20:00:00', now)).toMatch(/2025/)
 })
+
+test('small screens: the menu button opens the sidebar as a drawer that closes on navigation', async () => {
+  inboxApi()
+  renderApp('/w/w1')
+  await screen.findByLabelText('Conversations')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+  const drawer = await screen.findByRole('dialog', { name: 'Menu' })
+  await userEvent.click(within(drawer).getByRole('link', { name: /Mine/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+})
+
+test('small screens show the list or the open conversation, not both', async () => {
+  inboxApi()
+  const { router } = renderApp('/w/w1')
+  const list = await screen.findByLabelText('Conversations')
+  const listPane = list.closest('section')!
+  expect(listPane).toHaveClass('flex')
+  expect(listPane).not.toHaveClass('hidden')
+
+  await router.navigate({ to: '/w/$workspaceId/c/$number', params: { workspaceId: 'w1', number: '3' } })
+  await waitFor(() => expect(listPane).toHaveClass('hidden'))
+  expect(listPane).toHaveClass('md:flex') // both panes again from md up
+})

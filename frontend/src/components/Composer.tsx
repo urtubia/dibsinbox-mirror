@@ -262,7 +262,7 @@ export const Composer = forwardRef<
     <section
       aria-label="Composer"
       className={cn(
-        'm-4 mt-0 rounded-lg border bg-background shadow-xs focus-within:ring-2 focus-within:ring-ring/30',
+        'm-2 mt-0 rounded-lg border md:m-4 md:mt-0 bg-background shadow-xs focus-within:ring-2 focus-within:ring-ring/30',
         mode === 'note' && 'border-yellow-300 bg-yellow-50/60 dark:border-yellow-700/50 dark:bg-yellow-950/20',
       )}
     >
@@ -308,7 +308,7 @@ export const Composer = forwardRef<
               Cc
               <input
                 aria-label="Cc"
-                className="w-56 rounded border bg-transparent px-1.5 py-0.5 text-foreground outline-none"
+                className="w-40 rounded border bg-transparent px-1.5 py-0.5 text-base text-foreground outline-none md:w-56 md:text-xs"
                 value={cc}
                 onChange={(e) => setCc(e.target.value)}
                 placeholder="name@example.com"

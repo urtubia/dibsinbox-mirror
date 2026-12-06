@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
-import { Paperclip, StickyNote } from 'lucide-react'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { ChevronLeft, Paperclip, StickyNote } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ActivityOut, AttachmentBrief, MessageOut } from '@/api/client'
@@ -261,8 +261,18 @@ export function ConversationPage() {
   const c = conv.data
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex flex-col gap-1 border-b px-6 py-4">
+      <header className="flex flex-col gap-1 border-b px-4 py-3 md:px-6 md:py-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {/* Small screens show the list or the conversation, so give a way back. */}
+          <Link
+            to="/w/$workspaceId"
+            params={{ workspaceId }}
+            search={(prev) => prev}
+            aria-label="Back to conversations"
+            className="-my-2 -ml-2 flex size-9 items-center justify-center rounded-md text-foreground hover:bg-accent md:hidden"
+          >
+            <ChevronLeft className="size-5" />
+          </Link>
           <span>#{c.number}</span>
           <span>·</span>
           <span>{c.mailbox.name}</span>
@@ -294,7 +304,7 @@ export function ConversationPage() {
           const el = e.currentTarget
           atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
         }}
-        className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-4"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 md:px-6 md:py-4"
         aria-label="Timeline"
       >
         {timeline.map((item) =>

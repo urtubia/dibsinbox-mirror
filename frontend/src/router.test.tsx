@@ -39,7 +39,7 @@ test('signed-in users land in their workspace with the app shell', async () => {
   const { router } = renderApp('/')
   expect(await screen.findByText('Acme')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/w/w1')
-  expect(screen.getByText('Dibs')).toBeInTheDocument()
+  expect(screen.getAllByText('Dibs').length).toBeGreaterThan(0) // wordmark (sidebar + small-screen top bar)
   expect(localStorage.getItem('lastWorkspace')).toBe('w1')
 })
 

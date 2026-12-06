@@ -1,5 +1,6 @@
-import { getRouteApi, Link, Outlet } from '@tanstack/react-router'
+import { getRouteApi, Link, Outlet, useLocation } from '@tanstack/react-router'
 import { Bot, Inbox, MessageSquareText, Settings2, Tag, Users } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
 import { navItemClass } from '@/components/AppShell'
 
@@ -16,10 +17,21 @@ const ITEMS = [
 
 export function SettingsLayout() {
   const { workspaceId } = route.useParams()
+  const nav = useRef<HTMLElement>(null)
+  const pathname = useLocation({ select: (l) => l.pathname })
+  // On small screens the tabs scroll sideways: keep the current one in view.
+  useEffect(() => {
+    nav.current?.querySelector('a.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [pathname])
   return (
-    <div className="flex min-w-0 flex-1">
-      <nav aria-label="Settings" className="flex w-60 shrink-0 flex-col gap-0.5 border-r p-3">
-        <h2 className="mb-2 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+    <div className="flex min-w-0 flex-1 flex-col md:flex-row">
+      {/* A scrolling row of tabs on small screens, a column from md up. */}
+      <nav
+        ref={nav}
+        aria-label="Settings"
+        className="flex shrink-0 gap-0.5 overflow-x-auto border-b p-2 whitespace-nowrap md:w-60 md:flex-col md:overflow-x-visible md:border-r md:border-b-0 md:p-3"
+      >
+        <h2 className="mb-2 hidden px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase md:block">
           Settings
         </h2>
         {ITEMS.map(({ to, label, icon: Icon, ...rest }) => (

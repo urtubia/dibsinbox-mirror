@@ -16,7 +16,7 @@ export function SettingsPage({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-8 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 md:px-8 md:py-8">
       <header>
         <h1 className="text-xl font-semibold">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
@@ -92,7 +92,7 @@ export function NativeSelect({ className, ...props }: React.ComponentProps<'sele
   return (
     <select
       className={cn(
-        'h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
+        'h-9 rounded-md border border-input bg-transparent px-2 text-base shadow-xs md:text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
         className,
       )}
       {...props}

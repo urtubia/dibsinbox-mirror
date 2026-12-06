@@ -175,9 +175,16 @@ export function InboxLayout() {
     },
     '/': () => document.getElementById('inbox-search')?.focus(),
   })
+  // Small screens show one pane at a time: the list, or the open conversation.
+  const open = Boolean(params.number)
   return (
     <div className="flex min-w-0 flex-1">
-      <section className="flex w-96 shrink-0 flex-col border-r">
+      <section
+        className={cn(
+          'w-full min-w-0 flex-col md:flex md:w-80 md:shrink-0 md:border-r lg:w-96',
+          open ? 'hidden' : 'flex',
+        )}
+      >
         <div className="flex flex-col gap-3 border-b p-3">
           <SearchBox key={search.q ?? ''} />
           <ListHeading />
@@ -207,7 +214,7 @@ export function InboxLayout() {
           )}
         </div>
       </section>
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className={cn('min-w-0 flex-1 flex-col md:flex', open ? 'flex' : 'hidden')}>
         <Outlet />
       </section>
     </div>

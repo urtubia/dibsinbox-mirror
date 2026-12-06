@@ -54,11 +54,11 @@ function TagRow({ tag, workspaceId, isAdmin }: { tag: TagWithCount; workspaceId:
   }
   return (
     <li className="flex items-center gap-2 py-2">
-      <span className="w-24 shrink-0 truncate">
+      <span className="hidden w-24 shrink-0 truncate sm:block">
         <TagChip name={name || tag.name} color={tag.color} />
       </span>
       <form
-        className="flex flex-1 items-center gap-2"
+        className="flex min-w-0 flex-1 items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           if (name.trim() && name.trim() !== tag.name) update.mutate({ name: name.trim() })
@@ -69,7 +69,7 @@ function TagRow({ tag, workspaceId, isAdmin }: { tag: TagWithCount; workspaceId:
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-          className="h-8 w-48"
+          className="h-8 min-w-0 flex-1 sm:w-48 sm:flex-none"
         />
         <ColorSelect
           label={`Color for ${tag.name}`}
@@ -77,7 +77,7 @@ function TagRow({ tag, workspaceId, isAdmin }: { tag: TagWithCount; workspaceId:
           onChange={(color) => update.mutate({ color })}
         />
       </form>
-      <span className="text-xs whitespace-nowrap text-muted-foreground">{count}</span>
+      <span className="hidden text-xs whitespace-nowrap text-muted-foreground sm:inline">{count}</span>
       <ConfirmButton
         variant="ghost"
         size="sm"

@@ -8,6 +8,11 @@ and the **open conversation**.
 Each row in the list shows the customer, the subject, the start of the latest message, how long
 ago it arrived, the assignee's initials and any tags. The newest conversations are at the top.
 
+**On a phone or tablet** the sidebar moves behind the **☰** menu button at the top left. On a
+phone you see the list or one conversation at a time: tap a conversation to open it, and the
+**‹** arrow next to its number to go back to the list. To keep DibsInbox one tap away, use your
+browser's *Add to Home Screen*.
+
 ## Folders
 
 <img src="images/sidebar.png" alt="Sidebar with folders, mailboxes and tags" width="230" align="right">

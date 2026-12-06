@@ -98,7 +98,7 @@ export function ConsentPage() {
             <Label htmlFor="workspace">Workspace</Label>
             <select
               id="workspace"
-              className="h-9 rounded-md border bg-transparent px-2 text-sm"
+              className="h-9 rounded-md border bg-transparent px-2 text-base md:text-sm"
               value={chosen ?? ''}
               onChange={(e) => setWorkspaceId(e.target.value)}
             >
