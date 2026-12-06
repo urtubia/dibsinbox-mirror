@@ -1,0 +1,40 @@
+# Production web server: serves the built app and proxies the backend.
+#
+# SITE_ADDRESS decides how Caddy listens:
+#   :80                 behind another proxy that handles HTTPS (Coolify, Traefik, a load balancer)
+#   inbox.example.com   on its own server: Caddy gets and renews the HTTPS certificate itself
+{
+	admin off
+	servers {
+		# Keep the real client scheme/IP when another proxy (e.g. Coolify) sits in front.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+
+	# Backend: REST API + live updates (WebSocket), Claude connector (MCP) and OAuth.
+	@backend path /api/* /mcp /mcp/* /oauth/* /.well-known/*
+	handle @backend {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# Everything else is the single-page app.
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

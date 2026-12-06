@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,6 +39,19 @@ class Settings(BaseSettings):
 
     google_client_id: str = ""
     google_client_secret: str = ""
+
+    @model_validator(mode="after")
+    def _check_production(self) -> "Settings":
+        if self.app_env != "prod":
+            return self
+        problems = []
+        if self.secret_key in ("change-me", "dev-secret-change-me") or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be a random string of at least 32 characters")
+        if self.email_provider == "resend" and not self.resend_api_key:
+            problems.append("RESEND_API_KEY is required when EMAIL_PROVIDER=resend")
+        if problems:
+            raise ValueError("Invalid production settings: " + "; ".join(problems))
+        return self
 
     @property
     def is_dev(self) -> bool:

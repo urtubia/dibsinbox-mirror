@@ -26,7 +26,8 @@ Claude: [docs/mcp.md](docs/mcp.md).
 ```
 backend/    FastAPI app (api, mcp, services, models, email, auth), Alembic
 frontend/   Vite + React + TypeScript SPA
-compose.yaml / compose.prod.yml / Caddyfile
+compose.yaml (dev) / compose.prod.yml + compose.vps.yml (production; Caddy config in frontend/Caddyfile)
+docs/       user manual, deployment, email, MCP
 ```
 
 ## Quick start (dev)
@@ -78,6 +79,12 @@ Resend: see [docs/email-resend.md](docs/email-resend.md).
 
 After changing dependencies, run `docker compose restart api` or `docker compose restart web`
 (the containers run `uv sync` / `npm install` on start).
+
+## Deploying
+
+Production runs as one Docker Compose stack (`compose.prod.yml`) behind HTTPS. See
+[docs/deploy](docs/deploy/README.md) for a plain server, and [docs/deploy/coolify.md](docs/deploy/coolify.md)
+for Coolify.
 
 ## Connecting Claude (MCP)
 

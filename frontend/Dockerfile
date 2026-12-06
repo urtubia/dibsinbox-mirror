@@ -15,3 +15,9 @@ CMD ["sh", "-c", "npm install --no-audit --no-fund && exec npm run dev -- --host
 FROM deps AS build
 COPY . .
 RUN npm run build
+
+# ---- prod: Caddy serves the built app and proxies the API (see Caddyfile) ----
+FROM caddy:2-alpine AS prod
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist /srv
+EXPOSE 80 443
