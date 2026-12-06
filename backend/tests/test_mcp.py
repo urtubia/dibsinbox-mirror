@@ -130,6 +130,13 @@ async def _initialize_and_list(mcp):
         },
     )
     assert init["serverInfo"]["name"] == "team-inbox"
+    assert init["serverInfo"]["title"] == "DibsInbox"
+    icons = init["serverInfo"]["icons"]
+    assert icons[0] == {
+        "src": "http://localhost:5173/icon-512.png",
+        "mimeType": "image/png",
+        "sizes": ["512x512"],
+    }
     names = {t["name"] for t in (await mcp.rpc("tools/list"))["tools"]}
     assert "whoami" in names
 

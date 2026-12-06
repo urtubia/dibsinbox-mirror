@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "../scripts/export-openapi.sh && npx -y -p @hey-api/openapi-ts@0.99.0 -p typescript@5.9 -p prettier@3 openapi-ts",
-    "manual:screenshots": "node scripts/capture-manual.mjs"
+    "manual:screenshots": "node scripts/capture-manual.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>DibsInbox (maskable: mark inside the central safe zone)</title>
+  <rect width="512" height="512" fill="#E85E00"/>
+  <g transform="translate(256 256) scale(0.8) translate(-256 -256)">
+    <rect x="108" y="142" width="240" height="60" rx="30" fill="#A94400"/>
+    <rect x="164" y="226" width="240" height="60" rx="30" fill="#FFFFFF"/>
+    <rect x="108" y="310" width="240" height="60" rx="30" fill="#A94400"/>
+  </g>
+</svg>

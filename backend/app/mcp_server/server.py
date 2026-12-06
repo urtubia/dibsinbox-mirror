@@ -20,10 +20,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.streamable_http_manager import StreamableHTTPASGIApp
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import Icon
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.routing import Route
 from starlette.types import Receive, Scope, Send
 
+from app.config import get_settings
 from app.db import get_session
 from app.oauth import service as oauth
 from app.services.context import Ctx
@@ -145,7 +147,20 @@ class BearerAuthApp:
 def build_server() -> MCPServer:
     from app.mcp_server import tools
 
-    server = MCPServer(name="team-inbox", instructions=INSTRUCTIONS, version="0.1.0")
+    web = get_settings().web_url.rstrip("/")
+    server = MCPServer(
+        name="team-inbox",
+        title="DibsInbox",
+        instructions=INSTRUCTIONS,
+        version="0.1.0",
+        website_url=web,
+        # Shown by MCP clients next to the connector (docs/brand/).
+        icons=[
+            Icon(src=f"{web}/icon-512.png", mime_type="image/png", sizes=["512x512"]),
+            Icon(src=f"{web}/icon-192.png", mime_type="image/png", sizes=["192x192"]),
+            Icon(src=f"{web}/favicon.svg", mime_type="image/svg+xml", sizes=["any"]),
+        ],
+    )
     tools.register(server)
     return server
 

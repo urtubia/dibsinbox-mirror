@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>DibsInbox (full bleed, for platforms that round icons themselves)</title>
+  <rect width="512" height="512" fill="#E85E00"/>
+  <rect x="108" y="142" width="240" height="60" rx="30" fill="#A94400"/>
+  <rect x="164" y="226" width="240" height="60" rx="30" fill="#FFFFFF"/>
+  <rect x="108" y="310" width="240" height="60" rx="30" fill="#A94400"/>
+</svg>
