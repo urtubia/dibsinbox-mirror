@@ -40,9 +40,30 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
 
+    # Who may sign up and create workspaces (docs/deploy/README.md#who-can-sign-up).
+    # None = default for the environment: open in dev, restricted in production.
+    signup_mode: Literal["open", "invite_only", "closed"] | None = None
+    workspace_creation: Literal["anyone", "allowlisted", "admins"] | None = None
+    instance_admin_emails: str = ""  # comma-separated
+    signup_allowed_emails: str = ""  # comma-separated
+    signup_allowed_domains: str = ""  # comma-separated, e.g. "example.com,partner.org"
+    signin_limit_per_ip: int | None = None  # sign-in links per IP per 15 minutes; 0 = off
+    signin_daily_email_cap: int | None = None  # sign-in + invitation emails per day; 0 = off
+    turnstile_site_key: str = ""
+    turnstile_secret_key: str = ""
+
     @model_validator(mode="after")
     def _check_production(self) -> "Settings":
-        if self.app_env != "prod":
+        prod = self.app_env == "prod"
+        if self.signup_mode is None:
+            self.signup_mode = "invite_only" if prod else "open"
+        if self.workspace_creation is None:
+            self.workspace_creation = "admins" if prod else "anyone"
+        if self.signin_limit_per_ip is None:
+            self.signin_limit_per_ip = 10 if prod else 0
+        if self.signin_daily_email_cap is None:
+            self.signin_daily_email_cap = 50 if prod else 0
+        if not prod:
             return self
         problems = []
         if self.secret_key in ("change-me", "dev-secret-change-me") or len(self.secret_key) < 32:

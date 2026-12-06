@@ -7,11 +7,48 @@ import { Button } from '@/components/ui/button'
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { rememberWorkspace, useMe } from '@/lib/session'
+import { rememberWorkspace, useMe, useSignOut } from '@/lib/session'
 import { AuthLayout } from '@/routes/login'
 
-/** First run: create a workspace and its first shared mailbox. */
+/** First run: create a workspace and its first shared mailbox (when this user may). */
 export function WelcomePage() {
+  const me = useMe()
+  return me.can_create_workspace ? <CreateWorkspace /> : <NoWorkspace />
+}
+
+function NoWorkspace() {
+  const me = useMe()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const signOut = useSignOut()
+  return (
+    <AuthLayout>
+      <CardHeader>
+        <CardTitle>You're not part of a workspace yet</CardTitle>
+        <CardDescription>
+          Ask your team admin to invite <strong className="text-foreground">{me.user.email}</strong>{' '}
+          from <em>Settings → Members</em>, then click <em>Check again</em>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <Button
+          variant="outline"
+          onClick={async () => {
+            await queryClient.invalidateQueries({ queryKey: ['me'] })
+            navigate({ to: '/' })
+          }}
+        >
+          Check again
+        </Button>
+        <Button variant="ghost" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+          Use a different email
+        </Button>
+      </CardContent>
+    </AuthLayout>
+  )
+}
+
+function CreateWorkspace() {
   const me = useMe()
   const navigate = useNavigate()
   const queryClient = useQueryClient()

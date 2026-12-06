@@ -4,6 +4,7 @@ import { Mail } from 'lucide-react'
 import { useState } from 'react'
 
 import { authConfig, requestMagicLink } from '@/api/client'
+import { Turnstile } from '@/components/Turnstile'
 import { Wordmark } from '@/components/Wordmark'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,6 +17,7 @@ const route = getRouteApi('/login')
 const ERRORS: Record<string, string> = {
   google_cancelled: 'Google sign-in was cancelled.',
   google_failed: "Google sign-in didn't work. Please try again or use your email.",
+  not_invited: "This address isn't invited to DibsInbox. Ask your team admin for an invitation.",
 }
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -31,8 +33,16 @@ export function LoginPage() {
   const { next, error } = route.useSearch()
   const [email, setEmail] = useState('')
   const config = useQuery({ queryKey: ['auth-config'], queryFn: async () => (await authConfig()).data })
+  const [captcha, setCaptcha] = useState<string | null>(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const siteKey = config.data?.turnstile_site_key
   const send = useMutation({
-    mutationFn: () => requestMagicLink({ body: { email, next: safeNext(next) } }),
+    mutationFn: () =>
+      requestMagicLink({
+        body: { email, next: safeNext(next), ...(captcha ? { captcha_token: captcha } : {}) },
+      }),
+    // A CAPTCHA token works once: get a fresh challenge after a failed attempt.
+    onError: () => setCaptchaRound((n) => n + 1),
   })
 
   if (send.isSuccess) {
@@ -85,12 +95,15 @@ export function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+          {siteKey && (
+            <Turnstile siteKey={siteKey} onToken={setCaptcha} resetKey={captchaRound} />
+          )}
           {send.isError && (
             <p role="alert" className="text-sm text-destructive">
               {send.error.message}
             </p>
           )}
-          <Button type="submit" disabled={send.isPending}>
+          <Button type="submit" disabled={send.isPending || (!!siteKey && !captcha)}>
             {send.isPending ? 'Sending…' : 'Email me a sign-in link'}
           </Button>
         </form>

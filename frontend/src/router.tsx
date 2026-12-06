@@ -89,6 +89,11 @@ const homeRoute = createRoute({
 const welcomeRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/welcome',
+  // Nothing to set up for people who can't create a workspace once they belong to one.
+  beforeLoad: ({ context }) => {
+    const { workspaces, can_create_workspace } = context.me
+    if (!can_create_workspace && workspaces.length > 0) throw redirect({ to: '/' })
+  },
   component: WelcomePage,
 })
 

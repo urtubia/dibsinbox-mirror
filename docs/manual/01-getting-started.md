@@ -14,9 +14,15 @@ the sidebar and choose **Sign out**.
 > **Invited by a teammate?** Sign in with the address the invitation was sent to; you'll land
 > straight in their workspace.
 
+Most DibsInbox servers are **invitation-only**: you can only sign in with an address that was
+invited to a workspace (or that the server's administrator has allowed). If you don't receive a
+sign-in email, ask your team admin to invite you from **Settings → Members**.
+
 ## Creating a workspace
 
-The first time you sign in without an invitation, you set up your team inbox:
+The first time you sign in without an invitation, you set up your team inbox, if the server
+lets you create workspaces. If it doesn't, you'll see *You're not part of a workspace yet*: ask
+your team admin to invite you.
 
 - **Company or team name**: the workspace's name. You become its **owner**.
 - **First mailbox** and **Address customers write to**: for example *Support* and
@@ -54,4 +60,5 @@ address** (for example `support@yourcompany.com`), so customers never see the fo
 ## Switching workspaces
 
 If you belong to more than one workspace, click the workspace name at the top of the sidebar to
-switch, or choose **New workspace** to create another.
+switch, or choose **New workspace** to create another (shown only if the server lets you create
+workspaces).

@@ -4,11 +4,11 @@ from pydantic import BaseModel, EmailStr, Field
 
 from app.api.deps import CurrentUser, SessionDep
 from app.api.workspaces import MyWorkspaceOut, UserOut, _mine
-from app.auth import google
+from app.auth import google, policy
 from app.auth import service as auth
 from app.config import get_settings
 from app.services import workspaces
-from app.services.errors import NotFound, Unauthenticated
+from app.services.errors import Forbidden, NotFound, Unauthenticated
 
 router = APIRouter(tags=["auth"])
 
@@ -16,6 +16,7 @@ router = APIRouter(tags=["auth"])
 class MagicLinkIn(BaseModel):
     email: EmailStr
     next: str | None = None
+    captcha_token: str | None = Field(default=None, max_length=4096)
 
 
 class VerifyIn(BaseModel):
@@ -29,6 +30,7 @@ class VerifyOut(BaseModel):
 class MeOut(BaseModel):
     user: UserOut
     workspaces: list[MyWorkspaceOut]
+    can_create_workspace: bool
 
 
 class MePatch(BaseModel):
@@ -38,6 +40,7 @@ class MePatch(BaseModel):
 class AuthConfig(BaseModel):
     google_enabled: bool
     mcp_url: str  # what users paste into Claude to connect
+    turnstile_site_key: str | None = None  # set when the sign-in form needs a CAPTCHA
 
 
 def client_ip(request: Request) -> str:
@@ -47,13 +50,20 @@ def client_ip(request: Request) -> str:
 @router.get("/auth/config", response_model=AuthConfig)
 async def auth_config():
     mcp_url = f"{get_settings().public_url.rstrip('/')}/mcp"
-    return AuthConfig(google_enabled=google.enabled(), mcp_url=mcp_url)
+    return AuthConfig(
+        google_enabled=google.enabled(),
+        mcp_url=mcp_url,
+        turnstile_site_key=get_settings().turnstile_site_key if policy.captcha_enabled() else None,
+    )
 
 
 @router.post("/auth/magic-link", status_code=202)
 async def request_magic_link(body: MagicLinkIn, request: Request, session: SessionDep) -> dict:
     """Email a sign-in link. Always 202 (doesn't reveal whether the account exists)."""
-    await auth.request_magic_link(session, body.email, next_path=body.next, ip=client_ip(request))
+    ip = client_ip(request)
+    if not await policy.verify_captcha(body.captcha_token, ip):
+        raise Forbidden("Please complete the check and try again")
+    await auth.request_magic_link(session, body.email, next_path=body.next, ip=ip)
     return {"status": "sent"}
 
 
@@ -81,8 +91,15 @@ async def logout(request: Request, session: SessionDep):
 
 @router.get("/me", response_model=MeOut)
 async def me(user: CurrentUser, session: SessionDep):
+    # Invitations sent while you're signed in take effect without signing in again.
+    if await workspaces.accept_pending_invites(session, user):
+        await session.commit()
     rows = await workspaces.list_my_workspaces(session, user)
-    return MeOut(user=UserOut.model_validate(user), workspaces=[_mine(w, r) for w, r in rows])
+    return MeOut(
+        user=UserOut.model_validate(user),
+        workspaces=[_mine(w, r) for w, r in rows],
+        can_create_workspace=policy.may_create_workspace(user),
+    )
 
 
 @router.patch("/me", response_model=UserOut)
@@ -130,6 +147,8 @@ async def google_callback(
         )
     except Unauthenticated:
         return RedirectResponse(f"{web}/login?error=google_failed", status_code=302)
+    if not await policy.may_sign_in(session, claims["email"]):
+        return RedirectResponse(f"{web}/login?error=not_invited", status_code=302)
     user = await auth.find_or_create_user(session, claims["email"], claims.get("name", ""))
     if claims.get("picture") and not user.avatar_url:
         user.avatar_url = claims["picture"]

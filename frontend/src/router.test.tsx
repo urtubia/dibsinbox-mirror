@@ -46,7 +46,11 @@ test('signed-in users land in their workspace with the app shell', async () => {
 test('users without a workspace are onboarded', async () => {
   let created = false
   const calls = mockApi({
-    'GET /api/me': () => ({ user: MAYA, workspaces: created ? [{ ...ACME, id: 'w9' }] : [] }),
+    'GET /api/me': () => ({
+      user: MAYA,
+      can_create_workspace: true,
+      workspaces: created ? [{ ...ACME, id: 'w9' }] : [],
+    }),
     'POST /api/workspaces': () => {
       created = true
       return { ...ACME, id: 'w9' }
@@ -59,6 +63,31 @@ test('users without a workspace are onboarded', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Create workspace' }))
   await waitFor(() => expect(calls.some((r) => r.url.endsWith('/api/w/w9/mailboxes'))).toBe(true))
   await waitFor(() => expect(router.state.location.pathname).toBe('/w/w9'))
+})
+
+test('users who may not create a workspace are told to ask for an invitation', async () => {
+  let invited = false
+  mockApi({
+    'GET /api/me': () => ({
+      user: MAYA,
+      can_create_workspace: false,
+      workspaces: invited ? [ACME] : [],
+    }),
+  })
+  const { router } = renderApp('/')
+  expect(await screen.findByText("You're not part of a workspace yet")).toBeInTheDocument()
+  expect(screen.queryByLabelText('Company or team name')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Use a different email' })).toBeInTheDocument()
+
+  invited = true
+  await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/w/${ACME.id}`))
+})
+
+test('a refused Google sign-in explains why', async () => {
+  mockApi({ 'GET /api/auth/config': { google_enabled: true, mcp_url: '' } })
+  renderApp('/login?error=not_invited')
+  expect(await screen.findByRole('alert')).toHaveTextContent("This address isn't invited")
 })
 
 test('consent page shows the app, redirect host and workspace', async () => {

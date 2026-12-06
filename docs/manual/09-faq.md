@@ -3,6 +3,16 @@
 **I didn't get the sign-in email.**
 Check your spam folder and make sure you typed your work address. Links expire after 15 minutes;
 request a new one. If you request many links in a row you'll be asked to wait a few minutes.
+On an invitation-only server, the email is only sent to addresses that were invited: ask your
+team admin to invite the exact address you're typing.
+
+**Google sign-in says my address isn't invited.**
+The server only accepts invited addresses. Ask your team admin to invite your Google account's
+address from **Settings → Members**, then try again.
+
+**I signed in but can't create a workspace.**
+The server's administrator decides who can create workspaces. Ask your team admin to invite you
+to your team's workspace instead.
 
 **The sign-in link says it's expired or already used.**
 Each link works once, for 15 minutes. Request a new one from the sign-in page.

@@ -6,6 +6,7 @@ import uuid
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import policy
 from app.models import (
     ActorKind,
     Conversation,
@@ -38,6 +39,10 @@ async def create_workspace(session: AsyncSession, user: User, name: str) -> Work
     name = name.strip()
     if not name:
         raise Invalid("Workspace name is required")
+    if not policy.may_create_workspace(user):
+        raise Forbidden(
+            "You can't create a workspace on this server. Ask your team admin to invite you."
+        )
     ws = Workspace(name=name, slug=await _unique_slug(session, slugify(name)))
     session.add(ws)
     await session.flush()
@@ -200,6 +205,9 @@ async def invite(ctx: Ctx, email: str, role: Role = Role.member) -> Invite:
 
     ws = await get_workspace(ctx)
     inviter = await ctx.session.get(User, ctx.actor.user_id) if ctx.actor.user_id else None
+    if await policy.daily_email_cap_reached(ctx.session):
+        # The invitation still counts: the person can sign in with this address to join.
+        return inv
     ctx.after_commit(lambda: notifications.send_invite(email=email, workspace=ws, inviter=inviter))
     return inv
 

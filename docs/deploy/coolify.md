@@ -37,7 +37,7 @@ Point the domain's DNS (A/AAAA) at the Coolify server. Coolify gets the certific
 
 Coolify shows the variables the compose file uses; the required ones (`PUBLIC_URL`,
 `SECRET_KEY`, `POSTGRES_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `INBOUND_DOMAIN`,
-`SYSTEM_FROM_EMAIL`) must be filled in before the deploy works. See the
+`SYSTEM_FROM_EMAIL`, `INSTANCE_ADMIN_EMAILS`) must be filled in before the deploy works. See the
 [settings table](README.md#settings) for each one. In short:
 
 ```
@@ -50,7 +50,12 @@ INBOUND_DOMAIN=in.example.com
 SYSTEM_FROM_EMAIL=no-reply@example.com
 RESEND_API_KEY=re_...
 RESEND_WEBHOOK_SECRET=whsec_...
+INSTANCE_ADMIN_EMAILS=you@yourcompany.com   # you can sign in and create workspaces
 ```
+
+The server starts **invitation-only**: only `INSTANCE_ADMIN_EMAILS`, invited people and
+allowlisted addresses can sign in, and only instance admins can create workspaces. See
+[Who can sign up](README.md#who-can-sign-up) to change that.
 
 - Don't set `SITE_ADDRESS`: the default `:80` is right behind Coolify.
 - Mark the keys and passwords as secret (lock icon) so they're hidden in the interface and logs.
@@ -66,7 +71,8 @@ Click **Deploy**. The first build takes a few minutes. Then:
   `migrate` service in Coolify's compose editor.
 - Set up Resend with the webhook URL `https://inbox.example.com/api/inbound/resend`
   ([guide](../email-resend.md)).
-- Open the app, sign in with your email, create the workspace and invite your team.
+- Open the app, sign in with your `INSTANCE_ADMIN_EMAILS` address, create the workspace and
+  invite your team ([Bootstrapping](README.md#bootstrapping-a-new-deployment)).
 
 ## Redeploying on push
 

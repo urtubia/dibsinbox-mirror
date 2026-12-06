@@ -1,6 +1,13 @@
-import { QueryClient, queryOptions, useSuspenseQuery } from '@tanstack/react-query'
+import {
+  QueryClient,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 
-import { isApiError, me } from '@/api/client'
+import { isApiError, logout, me } from '@/api/client'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,6 +26,18 @@ export const meQuery = queryOptions({
 
 export function useMe() {
   return useSuspenseQuery(meQuery).data
+}
+
+export function useSignOut() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: () => logout(),
+    onSuccess: () => {
+      queryClient.clear()
+      navigate({ to: '/login' })
+    },
+  })
 }
 
 const LAST_WORKSPACE = 'lastWorkspace'

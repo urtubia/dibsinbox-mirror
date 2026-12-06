@@ -1,9 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi, Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link, Outlet } from '@tanstack/react-router'
 import { Check, ChevronsUpDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react'
 import { useState } from 'react'
 
-import { logout } from '@/api/client'
 import { RealtimeProvider } from '@/components/RealtimeProvider'
 import { ShortcutsHelp } from '@/components/ShortcutsHelp'
 import { InboxNav } from '@/components/Sidebar'
@@ -18,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useMe } from '@/lib/session'
+import { useMe, useSignOut } from '@/lib/session'
 
 const route = getRouteApi('/_authed/w/$workspaceId')
 
@@ -48,12 +46,16 @@ function WorkspaceSwitcher() {
             </Link>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/welcome">
-            <Plus /> New workspace
-          </Link>
-        </DropdownMenuItem>
+        {me.can_create_workspace && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/welcome">
+                <Plus /> New workspace
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -61,15 +63,7 @@ function WorkspaceSwitcher() {
 
 function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const me = useMe()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const signOut = useMutation({
-    mutationFn: () => logout(),
-    onSuccess: () => {
-      queryClient.clear()
-      navigate({ to: '/login' })
-    },
-  })
+  const signOut = useSignOut()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">

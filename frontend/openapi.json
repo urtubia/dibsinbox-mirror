@@ -4324,6 +4324,17 @@
      "mcp_url": {
       "type": "string",
       "title": "Mcp Url"
+     },
+     "turnstile_site_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Turnstile Site Key"
      }
     },
     "type": "object",
@@ -5127,6 +5138,18 @@
        }
       ],
       "title": "Next"
+     },
+     "captcha_token": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4096
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Captcha Token"
      }
     },
     "type": "object",
@@ -5291,12 +5314,17 @@
       },
       "type": "array",
       "title": "Workspaces"
+     },
+     "can_create_workspace": {
+      "type": "boolean",
+      "title": "Can Create Workspace"
      }
     },
     "type": "object",
     "required": [
      "user",
-     "workspaces"
+     "workspaces",
+     "can_create_workspace"
     ],
     "title": "MeOut"
    },

@@ -5,6 +5,7 @@ Isolated in ``app.auth`` so a hosted provider (e.g. WorkOS) can replace it later
 
 import hashlib
 import html
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
@@ -12,6 +13,7 @@ from urllib.parse import urlencode
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import policy
 from app.auth.models import AuthSession, MagicLinkToken
 from app.config import get_settings
 from app.models import User
@@ -25,6 +27,8 @@ SESSION_TOUCH_EVERY = timedelta(hours=1)
 MAGIC_LINK_TTL = timedelta(minutes=15)
 MAGIC_LINK_LIMIT = 5  # per email per window
 MAGIC_LINK_WINDOW = timedelta(minutes=15)
+
+log = logging.getLogger(__name__)
 
 
 def now() -> datetime:
@@ -64,8 +68,14 @@ async def find_or_create_user(session: AsyncSession, email: str, name: str = "")
 async def request_magic_link(
     session: AsyncSession, email: str, *, next_path: str | None = None, ip: str = ""
 ) -> None:
-    """Email a single-use sign-in link. Silent about whether the account exists."""
+    """Email a single-use sign-in link.
+
+    Silent about whether the account exists or may sign in: refused addresses get the same
+    response, and no email is sent.
+    """
     email = email.strip().lower()
+    if await policy.ip_over_limit(session, ip):
+        raise RateLimited("Too many sign-in links requested; try again in a few minutes")
     recent = await session.scalar(
         select(func.count()).where(
             MagicLinkToken.email == email, MagicLinkToken.created_at > now() - MAGIC_LINK_WINDOW
@@ -73,6 +83,12 @@ async def request_magic_link(
     )
     if recent >= MAGIC_LINK_LIMIT:
         raise RateLimited("Too many sign-in links requested; try again in a few minutes")
+    # Checked before the address, so the answer says nothing about who has an account.
+    if await policy.daily_email_cap_reached(session):
+        raise RateLimited("We can't send more sign-in emails today. Please try again tomorrow.")
+    if not await policy.may_sign_in(session, email):
+        log.info("sign-in link refused for %s (signup mode %s)", email, _mode())
+        return
 
     token = secrets.token_urlsafe(32)
     session.add(
@@ -112,6 +128,10 @@ async def verify_magic_link(session: AsyncSession, token: str) -> tuple[User, st
     row.used_at = now()
     user = await find_or_create_user(session, row.email)
     return user, row.next_path
+
+
+def _mode() -> str:
+    return get_settings().signup_mode or ""
 
 
 # ------------------------------------------------------------------ sessions

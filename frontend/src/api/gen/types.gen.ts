@@ -138,6 +138,10 @@ export type AuthConfig = {
    * Mcp Url
    */
   mcp_url: string;
+  /**
+   * Turnstile Site Key
+   */
+  turnstile_site_key?: string | null;
 };
 
 /**
@@ -581,6 +585,10 @@ export type MagicLinkIn = {
    * Next
    */
   next?: string | null;
+  /**
+   * Captcha Token
+   */
+  captcha_token?: string | null;
 };
 
 /**
@@ -684,6 +692,10 @@ export type MeOut = {
    * Workspaces
    */
   workspaces: Array<MyWorkspaceOut>;
+  /**
+   * Can Create Workspace
+   */
+  can_create_workspace: boolean;
 };
 
 /**

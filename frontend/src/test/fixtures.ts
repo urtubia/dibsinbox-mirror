@@ -46,7 +46,7 @@ export const detail = {
 
 export function conversationApi(extra: Record<string, unknown> = {}) {
   return {
-    'GET /api/me': { user: MAYA, workspaces: [{ id: 'w1', name: 'Acme', slug: 'acme', mcp_send_enabled: false, role: 'owner' }] },
+    'GET /api/me': { user: MAYA, can_create_workspace: true, workspaces: [{ id: 'w1', name: 'Acme', slug: 'acme', mcp_send_enabled: false, role: 'owner' }] },
     'GET /api/w/w1/conversations/7': detail,
     'GET /api/w/w1/members': [{ user: MAYA, role: 'owner', created_at: '2026-01-01T00:00:00Z' }],
     'GET /api/w/w1/conversations': { items: [], next_cursor: null },
