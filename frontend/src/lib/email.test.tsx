@@ -1,4 +1,4 @@
-import { hasQuotedHtml, hasQuotedText, sanitizeEmailHtml } from '@/lib/email'
+import { hasOwnColors, hasQuotedHtml, hasQuotedText, sanitizeEmailHtml } from '@/lib/email'
 
 test('sanitizer strips scripts, handlers, forms and frames', () => {
   const dirty = `<p onclick="x()">Hi<script>alert(1)</script></p>
@@ -26,4 +26,18 @@ test('plain-text quoted history ignores CRLF vs LF', () => {
   expect(hasQuotedText(text, 'Hi,\n\nWhere is my order?\n\nThanks,\nJordan')).toBe(false)
   expect(hasQuotedText('Yes!\r\n\r\n> On Mon, Sam wrote:\r\n> Is Tuesday ok?', 'Yes!')).toBe(true)
   expect(hasQuotedText('Hi', '')).toBe(false)
+})
+
+test('tells plain emails from ones with their own colours', () => {
+  // Plain: follows the app theme in dark mode.
+  expect(hasOwnColors('<div dir="ltr">Hello, <b>which invoice</b>?</div>')).toBe(false)
+  expect(
+    hasOwnColors('<blockquote style="margin:0 0 0 .8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex">x</blockquote>'),
+  ).toBe(false)
+  expect(hasOwnColors('<p style="border-left-color: red">x</p>')).toBe(false)
+  // Designed: kept on a white sheet.
+  expect(hasOwnColors('<table bgcolor="#f4f4f4"><tr><td>x</td></tr></table>')).toBe(true)
+  expect(hasOwnColors('<p style="font-size:14px; color: #333">x</p>')).toBe(true)
+  expect(hasOwnColors('<div style="background-color:#fff">x</div>')).toBe(true)
+  expect(hasOwnColors('<font color="red">x</font>')).toBe(true)
 })

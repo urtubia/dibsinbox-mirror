@@ -22,8 +22,9 @@ sign-in email, ask your team admin to invite you from **Settings → Members**.
 
 DibsInbox follows your computer's light or dark setting. To choose yourself, click your name at
 the bottom of the sidebar and pick **Light**, **Dark** or **Auto** under *Theme*. The choice is
-saved on that browser. Emails from customers always show on a white background, the way their
-senders wrote them.
+saved on that browser. In dark mode, ordinary customer emails turn dark too; emails with their
+own colours (newsletters, receipts) stay on a white background, the way their senders designed
+them.
 
 ## Creating a workspace
 

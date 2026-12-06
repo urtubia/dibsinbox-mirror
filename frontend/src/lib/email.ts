@@ -33,3 +33,16 @@ export function hasQuotedText(text: string, stripped: string) {
   const s = norm(stripped)
   return s.length > 0 && s !== norm(text)
 }
+
+/**
+ * Whether an email sets its own colours (newsletters, receipts…). Those assume a white page, so
+ * they're shown light even in dark mode; plain emails follow the app's theme.
+ */
+export function hasOwnColors(html: string): boolean {
+  return (
+    /\sbgcolor\s*=/i.test(html) ||
+    /<font\b[^>]*\scolor\s*=/i.test(html) ||
+    /style\s*=\s*["'](?:[^"']*[;\s])?(?:color|background(?:-color|-image)?)\s*:/i.test(html) ||
+    /\sbackground\s*=/i.test(html)
+  )
+}
