@@ -54,6 +54,43 @@ async def test_metadata_refetched_when_stale_and_kept_if_refresh_fails(db, fake_
     assert len(calls) == 3
 
 
+# Claude's real client metadata document, as published at its client_id URL (December 2026).
+CLAUDE_CIMD = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+CLAUDE_DOC = {
+    "client_id": CLAUDE_CIMD,
+    "client_name": "Claude",
+    "client_uri": "https://claude.ai",
+    "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"],
+    "grant_types": [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    ],
+    "response_types": ["code"],
+    "token_endpoint_auth_method": "none",
+}
+
+
+async def test_claude_metadata_document_is_accepted(db, fake_fetch):
+    docs, _ = fake_fetch
+    docs[CLAUDE_CIMD] = CLAUDE_DOC
+    client = await oauth.get_client(db, CLAUDE_CIMD)
+    assert client.client_name == "Claude"
+    assert client.redirect_uris == ["https://claude.ai/api/mcp/auth_callback"]
+
+
+def test_unsupported_grant_types_are_ignored_but_authorization_code_required():
+    meta = {"redirect_uris": [REDIRECT]}
+    clean = clients.validate_metadata(
+        {**meta, "grant_types": ["refresh_token", "x", "authorization_code"]}
+    )
+    assert clean["grant_types"] == ["authorization_code", "refresh_token"]
+    assert clients.validate_metadata(meta)["grant_types"] == ["authorization_code"]
+    for bad in (["client_credentials"], ["refresh_token"], "authorization_code"):
+        with pytest.raises(clients.RegistrationError):
+            clients.validate_metadata({**meta, "grant_types": bad})
+
+
 @pytest.mark.parametrize(
     "bad",
     [
@@ -61,6 +98,7 @@ async def test_metadata_refetched_when_stale_and_kept_if_refresh_fails(db, fake_
         {"redirect_uris": ["http://evil.example/cb"]},
         {"redirect_uris": []},
         {"token_endpoint_auth_method": "client_secret_basic"},
+        {"grant_types": ["client_credentials"]},
     ],
 )
 async def test_metadata_document_rejected(db, fake_fetch, bad):

@@ -62,6 +62,9 @@ def _https_or_empty(meta: dict, key: str) -> str:
     return value
 
 
+SUPPORTED_GRANT_TYPES = ("authorization_code", "refresh_token")
+
+
 def validate_metadata(meta: dict) -> dict:
     """Normalize client metadata shared by DCR and metadata documents."""
     if not isinstance(meta, dict):
@@ -79,12 +82,14 @@ def validate_metadata(meta: dict) -> dict:
         raise RegistrationError(
             "invalid_client_metadata", f"Unsupported token_endpoint_auth_method: {method}"
         )
-    grant_types = meta.get("grant_types") or ["authorization_code"]
-    if not isinstance(grant_types, list) or not set(grant_types) <= {
-        "authorization_code",
-        "refresh_token",
-    }:
-        raise RegistrationError("invalid_client_metadata", "Unsupported grant_types")
+    requested = meta.get("grant_types") or ["authorization_code"]
+    if not isinstance(requested, list) or "authorization_code" not in requested:
+        raise RegistrationError(
+            "invalid_client_metadata", "grant_types must include authorization_code"
+        )
+    # Grant types we don't offer (e.g. Claude lists jwt-bearer) are ignored rather than
+    # rejected: RFC 7591 lets the server narrow them, and a metadata document can't negotiate.
+    grant_types = [g for g in SUPPORTED_GRANT_TYPES if g in requested]
     response_types = meta.get("response_types") or ["code"]
     if response_types != ["code"]:
         raise RegistrationError("invalid_client_metadata", "Only response_types=['code']")
