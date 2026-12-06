@@ -17,8 +17,9 @@ Open **Settings → Claude & connected apps**.
 **Claude (web, desktop or mobile)**
 
 1. Copy the **Connector URL**.
-2. In Claude, open **Settings → Connectors → Add custom connector**, give it a name (for example
-   *Team inbox*) and paste the URL.
+2. In Claude, open **Settings → Connectors → Add custom connector**, name it *DibsInbox*
+   and paste the URL. (Already added it under another name? Remove it and add it again to
+   rename it.)
 3. Click **Connect**. You're sent to DibsInbox: sign in if needed, choose the workspace, check
    what Claude will be allowed to do, and click **Allow**.
 
@@ -30,8 +31,8 @@ Open **Settings → Claude & connected apps**.
 **Claude Code**
 
 Copy the command shown under **Claude Code** (it looks like
-`claude mcp add --transport http inbox https://…/mcp`), run it in your terminal, then type `/mcp`
-in Claude Code and choose **inbox → Authenticate**.
+`claude mcp add --transport http dibsinbox https://…/mcp`), run it in your terminal, then type `/mcp`
+in Claude Code and choose **dibsinbox → Authenticate**.
 
 ## What Claude can do
 

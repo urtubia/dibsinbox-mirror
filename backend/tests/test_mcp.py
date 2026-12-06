@@ -113,6 +113,7 @@ async def test_protected_resource_metadata(client):
         m = (await client.get(path)).json()
         assert m["resource"] == "http://localhost:8000/mcp"
         assert m["authorization_servers"][0] == "http://localhost:8000"
+        assert m["resource_name"] == "DibsInbox"
 
 
 async def test_initialize_and_list_tools(app, mcp):
@@ -129,7 +130,7 @@ async def _initialize_and_list(mcp):
             "clientInfo": {"name": "test", "version": "1"},
         },
     )
-    assert init["serverInfo"]["name"] == "team-inbox"
+    assert init["serverInfo"]["name"] == "dibsinbox"
     assert init["serverInfo"]["title"] == "DibsInbox"
     icons = init["serverInfo"]["icons"]
     assert icons[0] == {

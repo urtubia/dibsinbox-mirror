@@ -18,7 +18,7 @@ pulled out to the right: one email claimed from the pile.
 | Dark orange (back bars) | `#A94400` |
 | White (claimed bar) | `#FFFFFF` |
 
-The PNG icons in `frontend/public/` are generated from these files:
+The PNG icons and `favicon.ico` in `frontend/public/` are generated from these files:
 
 ```bash
 cd frontend && npm run icons

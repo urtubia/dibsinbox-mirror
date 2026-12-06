@@ -66,7 +66,7 @@ export function ConnectedAppsSettings() {
               <Step n={1}>
                 Open <span className="font-medium">Settings → Connectors → Add custom connector</span>.
               </Step>
-              <Step n={2}>Give it a name (for example “Team inbox”) and paste the connector URL.</Step>
+              <Step n={2}>Name it “DibsInbox” and paste the connector URL.</Step>
               <Step n={3}>
                 Click <span className="font-medium">Connect</span>, sign in here, choose{' '}
                 <span className="font-medium">{ws.name}</span> and approve.
@@ -75,9 +75,9 @@ export function ConnectedAppsSettings() {
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">Claude Code</p>
-            <CopyField label="Claude Code command" value={`claude mcp add --transport http inbox ${mcpUrl}`} />
+            <CopyField label="Claude Code command" value={`claude mcp add --transport http dibsinbox ${mcpUrl}`} />
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Then run <code>/mcp</code> in Claude Code and choose <span className="font-medium">inbox → Authenticate</span>.
+              Then run <code>/mcp</code> in Claude Code and choose <span className="font-medium">dibsinbox → Authenticate</span>.
             </p>
           </div>
           <p className="text-xs text-muted-foreground">

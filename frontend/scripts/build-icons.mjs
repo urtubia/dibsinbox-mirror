@@ -2,7 +2,7 @@
 // Google Chrome through playwright-core (no browser download).
 //
 //   npm run icons
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,18 +20,49 @@ const ICONS = [
   { source: 'icon-maskable.svg', file: 'icon-maskable-512.png', size: 512 },
 ]
 
+// Sizes packed into favicon.ico (PNG-compressed entries, supported by every current browser).
+// Crawlers such as Google's favicon service ask for /favicon.ico first.
+const ICO_SIZES = [16, 32, 48]
+
+/** Build an .ico file from PNG images: 6-byte header, a 16-byte entry per image, then the PNGs. */
+function ico(pngs) {
+  const header = Buffer.alloc(6 + 16 * pngs.length)
+  header.writeUInt16LE(0, 0) // reserved
+  header.writeUInt16LE(1, 2) // type: icon
+  header.writeUInt16LE(pngs.length, 4)
+  let offset = header.length
+  pngs.forEach(({ size, data }, i) => {
+    const e = 6 + 16 * i
+    header.writeUInt8(size >= 256 ? 0 : size, e) // width
+    header.writeUInt8(size >= 256 ? 0 : size, e + 1) // height
+    header.writeUInt16LE(1, e + 4) // colour planes
+    header.writeUInt16LE(32, e + 6) // bits per pixel
+    header.writeUInt32LE(data.length, e + 8)
+    header.writeUInt32LE(offset, e + 12)
+    offset += data.length
+  })
+  return Buffer.concat([header, ...pngs.map((p) => p.data)])
+}
+
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 })
-  for (const { source, file, size } of ICONS) {
+  const render = async (source, size) => {
     const svg = await readFile(path.join(brand, source), 'utf8')
     await page.setViewportSize({ width: size, height: size })
     await page.setContent(
       `<style>html,body{margin:0;overflow:hidden;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
     )
-    await page.locator('svg').screenshot({ path: path.join(out, file), omitBackground: true })
+    return page.locator('svg').screenshot({ omitBackground: true })
+  }
+  for (const { source, file, size } of ICONS) {
+    await writeFile(path.join(out, file), await render(source, size))
     console.log(`public/${file} (${size}×${size}) ← docs/brand/${source}`)
   }
+  const pngs = []
+  for (const size of ICO_SIZES) pngs.push({ size, data: await render('icon.svg', size) })
+  await writeFile(path.join(out, 'favicon.ico'), ico(pngs))
+  console.log(`public/favicon.ico (${ICO_SIZES.join(', ')}) ← docs/brand/icon.svg`)
 } finally {
   await browser.close()
 }

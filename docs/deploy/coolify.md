@@ -110,3 +110,5 @@ Back up the `s3data` volume too if you use the bundled attachment storage.
 - **Attachments** up to 25 MB pass through both proxies without changes.
 - **One-off commands** (for example `python -m app.cli replay-inbound`) run in the `api`
   container from the **Terminal**.
+- **Connector icon in Claude**: claude.ai takes it from the favicon of your *root* domain
+  (`example.com` for `inbox.example.com`). See [Name and icon](../mcp.md#claude-claudeai--desktop--mobile).

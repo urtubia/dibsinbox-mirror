@@ -87,7 +87,7 @@ def protected_resource_metadata() -> dict:
         "authorization_servers": [oauth.issuer()],
         "scopes_supported": list(oauth.SCOPES),
         "bearer_methods_supported": ["header"],
-        "resource_name": "Team inbox",
+        "resource_name": "DibsInbox",
     }
 
 
@@ -149,7 +149,7 @@ def build_server() -> MCPServer:
 
     web = get_settings().web_url.rstrip("/")
     server = MCPServer(
-        name="team-inbox",
+        name="dibsinbox",
         title="DibsInbox",
         instructions=INSTRUCTIONS,
         version="0.1.0",

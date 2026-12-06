@@ -29,19 +29,28 @@ The server must be reachable over **public HTTPS** (for local development, use t
 `docker compose --profile tunnel up` and set `PUBLIC_URL` to the tunnel URL).
 
 1. **Settings → Connectors → Add custom connector**.
-2. Name: anything (e.g. *Team inbox*). URL: `https://<your-host>/mcp`. Leave the OAuth client
+2. Name: *DibsInbox*. URL: `https://<your-host>/mcp`. Leave the OAuth client
    fields empty: Claude registers itself.
 3. Click **Connect**. You're sent to the app: sign in, choose the workspace, approve.
 4. In a chat, enable the connector from the tools menu and ask, for example:
    *"What's unassigned in Support? Take the oldest one and draft a reply."*
 
+**Name and icon.** Claude shows the connector under the name typed when adding it; to rename
+it, remove the connector and add it again. The server also advertises its title and icons
+(`serverInfo.title`, `serverInfo.icons`) for clients that display them, but claude.ai currently
+takes a custom connector's icon from the favicon of the connector's **root domain** (for
+`app.example.com`, that's `example.com`), through Google's favicon service. So the icon shows
+only if the root domain serves the DibsInbox favicon. Either point the root domain at the same
+deployment, or serve `favicon.ico` there yourself (`frontend/public/favicon.ico`). Google's copy
+can take a few days to refresh.
+
 ## Claude Code
 
 ```bash
-claude mcp add --transport http inbox https://<your-host>/mcp
+claude mcp add --transport http dibsinbox https://<your-host>/mcp
 ```
 
-Then run `/mcp` inside Claude Code, choose **inbox → Authenticate**, and complete sign-in in
+Then run `/mcp` inside Claude Code, choose **dibsinbox → Authenticate**, and complete sign-in in
 the browser. Claude Code uses a loopback redirect, so plain `http://localhost:8000/mcp` works
 against a local dev stack too.
 
