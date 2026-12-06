@@ -7,10 +7,10 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
-import { Toaster } from 'sonner'
 
 import { isApiError } from '@/api/client'
 import { AppShell } from '@/components/AppShell'
+import { ThemedToaster } from '@/components/ThemedToaster'
 import { validateInboxSearch } from '@/lib/inbox'
 import { lastWorkspace, meQuery, queryClient as defaultQueryClient, rememberWorkspace } from '@/lib/session'
 import { ConsentPage } from '@/routes/consent'
@@ -33,7 +33,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <>
       <Outlet />
-      <Toaster position="bottom-right" richColors />
+      <ThemedToaster />
     </>
   ),
 })

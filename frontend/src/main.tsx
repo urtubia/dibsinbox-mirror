@@ -6,6 +6,10 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { queryClient } from '@/lib/session'
 import { router } from '@/router'
+import { applyTheme, watchTheme } from '@/lib/theme'
+
+applyTheme()
+watchTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

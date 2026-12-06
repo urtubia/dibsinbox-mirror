@@ -18,6 +18,13 @@ Most DibsInbox servers are **invitation-only**: you can only sign in with an add
 invited to a workspace (or that the server's administrator has allowed). If you don't receive a
 sign-in email, ask your team admin to invite you from **Settings → Members**.
 
+## Light or dark
+
+DibsInbox follows your computer's light or dark setting. To choose yourself, click your name at
+the bottom of the sidebar and pick **Light**, **Dark** or **Auto** under *Theme*. The choice is
+saved on that browser. Emails from customers always show on a white background, the way their
+senders wrote them.
+
 ## Creating a workspace
 
 The first time you sign in without an invitation, you set up your team inbox, if the server

@@ -10,6 +10,18 @@
     <meta name="theme-color" content="#E85E00" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DibsInbox</title>
+    <script>
+      // Apply the saved theme before the first paint (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('theme')
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1c1c1c')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

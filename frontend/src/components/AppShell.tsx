@@ -1,5 +1,5 @@
 import { getRouteApi, Link, Outlet } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, Keyboard, LogOut, Plus, Settings } from 'lucide-react'
+import { Check, ChevronsUpDown, Keyboard, LogOut, Monitor, Moon, Plus, Settings, Sun } from 'lucide-react'
 import { useState } from 'react'
 
 import { RealtimeProvider } from '@/components/RealtimeProvider'
@@ -13,10 +13,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useMe, useSignOut } from '@/lib/session'
+import { type ThemeChoice, useTheme } from '@/lib/theme'
 
 const route = getRouteApi('/_authed/w/$workspaceId')
 
@@ -61,9 +64,16 @@ function WorkspaceSwitcher() {
   )
 }
 
+const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'Auto', icon: Monitor },
+]
+
 function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   const me = useMe()
   const signOut = useSignOut()
+  const [theme, setTheme] = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">
@@ -76,6 +86,16 @@ function UserMenu({ onShowShortcuts }: { onShowShortcuts: () => void }) {
           <Keyboard /> Keyboard shortcuts
           <kbd className="ml-auto text-xs text-muted-foreground">?</kbd>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Theme</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
+          {THEMES.map(({ value, label, icon: Icon }) => (
+            <DropdownMenuRadioItem key={value} value={value} onSelect={(e) => e.preventDefault()}>
+              <Icon /> {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => signOut.mutate()}>
           <LogOut /> Sign out
         </DropdownMenuItem>

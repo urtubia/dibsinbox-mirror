@@ -29,6 +29,7 @@ function srcDoc(body: string, origin: string) {
 
 /**
  * Renders inbound HTML in a sandboxed iframe (never in the app's DOM), sized to its content.
+ * Always light, whatever the app's theme.
  */
 export function EmailFrame({
   html,
@@ -74,16 +75,20 @@ export function EmailFrame({
     }
   }, [doc, showQuoted])
 
+  // Senders write their HTML for a white page, so the email stays light in dark mode too,
+  // shown as a white sheet.
   return (
-    <iframe
-      ref={ref}
-      title="Email content"
-      // No allow-scripts: the email can't run code. allow-same-origin only lets *us* measure it.
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      referrerPolicy="no-referrer"
-      srcDoc={doc}
-      style={{ height }}
-      className={cn('w-full border-0 bg-white', className)}
-    />
+    <div className="dark:rounded-md dark:bg-white dark:p-3">
+      <iframe
+        ref={ref}
+        title="Email content"
+        // No allow-scripts: the email can't run code. allow-same-origin only lets *us* measure it.
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
+        srcDoc={doc}
+        style={{ height }}
+        className={cn('block w-full border-0 bg-white', className)}
+      />
+    </div>
   )
 }
