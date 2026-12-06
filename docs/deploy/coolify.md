@@ -112,3 +112,5 @@ Back up the `s3data` volume too if you use the bundled attachment storage.
   container from the **Terminal**.
 - **Connector icon in Claude**: claude.ai takes it from the favicon of your *root* domain
   (`example.com` for `inbox.example.com`). See [Name and icon](../mcp.md#claude-claudeai--desktop--mobile).
+- **Landing page**: deployed as a second resource from the same repository. See
+  [Landing page](landing.md), including Watch Paths so each push only rebuilds what changed.

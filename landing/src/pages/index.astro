@@ -1,0 +1,264 @@
+---
+import Logo from '../components/Logo.astro'
+import Base from '../layouts/Base.astro'
+
+const APP_URL = import.meta.env.PUBLIC_APP_URL ?? 'https://app.dibsinbox.com'
+const CONTACT = 'support@dibsinbox.com'
+
+const features = [
+  {
+    title: 'One inbox for the whole team',
+    body: 'Forward support@, billing@ or any other address in. Everyone sees the same conversations, with the full thread, attachments and history.',
+    icon: 'M3 7l9 6 9-6M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+  },
+  {
+    title: 'Call dibs, skip the double replies',
+    body: 'Assign a conversation to yourself in one click. Mine and Unassigned folders show what needs an owner, and live presence shows who is viewing or replying.',
+    icon: 'M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  },
+  {
+    title: 'Notes and drafts beside the email',
+    body: 'Leave internal notes and @mention teammates right in the thread. Customers never see them. Drafts can be reviewed and edited before they go out.',
+    icon: 'M4 5h16v11H8l-4 4V5zM8 9h8M8 12h5',
+  },
+  {
+    title: 'Claude as a teammate',
+    body: 'Connect Claude and ask it to triage, summarise, tag or draft replies. It works through the same inbox, its drafts wait for a person to send, and every action is in the activity log.',
+    icon: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z',
+  },
+  {
+    title: 'Tags, snooze and saved replies',
+    body: 'Sort with tags, snooze until a follow-up date, answer common questions with saved replies, and keep your hands on the keyboard with shortcuts.',
+    icon: 'M3 12l9-9h7v7l-9 9-7-7zM15.5 8.5h.01',
+  },
+  {
+    title: 'Yours to run',
+    body: 'Invitation-only sign-in, Google sign-in, per-mailbox sending addresses, light and dark themes, and a layout that works on your phone.',
+    icon: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z',
+  },
+]
+
+const steps = [
+  {
+    title: 'Create a mailbox',
+    body: 'Name it (Support, Billing…) and choose the address replies come from.',
+  },
+  {
+    title: 'Forward your email',
+    body: 'Point your existing address at the forwarding address DibsInbox gives you. New mail shows up within seconds.',
+  },
+  {
+    title: 'Invite your team, connect Claude',
+    body: 'Teammates sign in with a link, no passwords. Add the connector in Claude to let it help with the queue.',
+  },
+]
+
+const faqs = [
+  {
+    q: 'Do my customers see anything different?',
+    a: 'No. They keep writing to your usual address, and replies come from it too, threaded into their existing conversation.',
+  },
+  {
+    q: 'Can Claude send emails on its own?',
+    a: 'Not by default. Claude saves drafts for a teammate to review and send. A workspace admin can allow sending from connected apps, and can turn it off again at any time.',
+  },
+  {
+    q: 'How do people sign in?',
+    a: 'With a one-time link sent to their email, or with Google if it is enabled. There are no passwords to manage. Access is by invitation.',
+  },
+  {
+    q: 'How do I get access?',
+    a: `DibsInbox is invitation-only for now. Email ${CONTACT} and tell us a little about your team.`,
+  },
+]
+---
+
+<Base
+  title="DibsInbox: the shared inbox where your team and Claude work together"
+  description="A shared team inbox for support@ and friends. Assign conversations, leave notes, avoid double replies, and let Claude help draft and triage."
+>
+  <header class="sticky top-0 z-10 border-b border-neutral-200/70 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
+    <nav class="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <Logo class="size-7" />
+        <span><span class="text-brand">Dibs</span>Inbox</span>
+      </a>
+      <div class="ml-auto hidden items-center gap-6 text-sm text-neutral-600 sm:flex dark:text-neutral-400">
+        <a href="#features" class="hover:text-neutral-900 dark:hover:text-white">Features</a>
+        <a href="#how" class="hover:text-neutral-900 dark:hover:text-white">How it works</a>
+        <a href="#faq" class="hover:text-neutral-900 dark:hover:text-white">FAQ</a>
+      </div>
+      <a
+        href={APP_URL}
+        class="ml-auto rounded-lg border border-neutral-300 px-3.5 py-1.5 text-sm font-medium hover:bg-neutral-100 sm:ml-0 dark:border-neutral-700 dark:hover:bg-neutral-900"
+      >
+        Sign in
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 md:grid-cols-2 md:pt-24">
+      <div>
+        <p class="mb-4 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand-dark dark:text-orange-300">
+          Shared inbox · Claude connector
+        </p>
+        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          The team inbox where everyone <span class="text-brand">calls dibs</span>, Claude included.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg text-pretty text-neutral-600 dark:text-neutral-400">
+          Bring support@, billing@ and friends into one place. Claim conversations, talk it over in
+          notes, and let Claude triage and draft, while your team stays in charge of what gets sent.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a
+            href={`mailto:${CONTACT}?subject=DibsInbox%20access`}
+            class="rounded-lg bg-brand px-5 py-2.5 font-medium text-white shadow-sm hover:bg-brand-dark"
+          >
+            Request access
+          </a>
+          <a
+            href={APP_URL}
+            class="rounded-lg border border-neutral-300 px-5 py-2.5 font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          >
+            Sign in
+          </a>
+        </div>
+      </div>
+
+      <!-- A sketch of the app, drawn in HTML -->
+      <div class="relative" aria-hidden="true">
+        <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-brand/20 via-orange-200/20 to-transparent blur-2xl dark:from-brand/25 dark:via-orange-900/10"></div>
+        <div class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+          <div class="flex items-center gap-2 border-b border-neutral-200 px-4 py-2.5 text-xs text-neutral-500 dark:border-neutral-800">
+            <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+            <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+            <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+            <span class="ml-2">Support · Unassigned</span>
+          </div>
+          <ul class="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
+            <li class="flex items-start gap-3 px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex justify-between gap-2"><b class="font-medium">Jordan Lee</b><span class="text-xs text-neutral-500">2m</span></div>
+                <div class="truncate">Order #4821 hasn't arrived</div>
+                <div class="mt-1 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+                  <span class="size-1.5 animate-pulse rounded-full bg-amber-500"></span> Maya is replying…
+                </div>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 bg-brand/5 px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex justify-between gap-2"><b class="font-medium">Alex Kim</b><span class="text-xs text-neutral-500">8m</span></div>
+                <div class="truncate">Wrong helmet size, can I exchange it?</div>
+                <div class="mt-1.5 flex flex-wrap gap-1.5 text-xs">
+                  <span class="rounded bg-orange-500/15 px-1.5 py-0.5 text-orange-700 dark:text-orange-300">returns</span>
+                  <span class="rounded bg-neutral-500/15 px-1.5 py-0.5">Assigned to Priya</span>
+                </div>
+              </div>
+            </li>
+            <li class="px-4 py-3">
+              <div class="rounded-lg border border-dashed border-brand/50 bg-brand/5 p-3">
+                <div class="mb-1 flex items-center gap-2 text-xs font-medium text-brand-dark dark:text-orange-300">
+                  <Logo class="size-4" /> Draft by Claude · waiting for review
+                </div>
+                <p class="text-neutral-700 dark:text-neutral-300">
+                  Hi Sky, yes: the Gravel 1 can go tubeless with the kit below. Want us to add it to
+                  your order?
+                </p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="scroll-mt-14 border-t border-neutral-200 bg-neutral-50 py-20 dark:border-neutral-800 dark:bg-neutral-900/40">
+      <div class="mx-auto max-w-6xl px-5">
+        <h2 class="text-3xl font-semibold tracking-tight">Everything a small team needs to answer email together</h2>
+        <p class="mt-3 max-w-2xl text-neutral-600 dark:text-neutral-400">
+          No more cc chains, forwarded threads, or two people answering the same customer.
+        </p>
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {
+            features.map((f) => (
+              <div class="rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="mb-4 flex size-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                  <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d={f.icon} />
+                  </svg>
+                </div>
+                <h3 class="font-semibold">{f.title}</h3>
+                <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">{f.body}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="scroll-mt-14 py-20">
+      <div class="mx-auto max-w-6xl px-5">
+        <h2 class="text-3xl font-semibold tracking-tight">Up and running in minutes</h2>
+        <ol class="mt-12 grid gap-8 md:grid-cols-3">
+          {
+            steps.map((s, i) => (
+              <li>
+                <span class="flex size-9 items-center justify-center rounded-full bg-brand font-semibold text-white">{i + 1}</span>
+                <h3 class="mt-4 font-semibold">{s.title}</h3>
+                <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">{s.body}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="scroll-mt-14 border-t border-neutral-200 bg-neutral-50 py-20 dark:border-neutral-800 dark:bg-neutral-900/40">
+      <div class="mx-auto max-w-3xl px-5">
+        <h2 class="text-3xl font-semibold tracking-tight">Questions</h2>
+        <div class="mt-8 divide-y divide-neutral-200 dark:divide-neutral-800">
+          {
+            faqs.map((f) => (
+              <details class="group py-4">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                  {f.q}
+                  <span class="text-neutral-400 transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-3 text-neutral-600 dark:text-neutral-400">{f.a}</p>
+              </details>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Call to action -->
+    <section class="py-20">
+      <div class="mx-auto max-w-4xl px-5 text-center">
+        <Logo class="mx-auto size-14" />
+        <h2 class="mt-6 text-3xl font-semibold tracking-tight">Give your inbox a team</h2>
+        <p class="mt-3 text-neutral-600 dark:text-neutral-400">
+          We're onboarding teams by invitation. Tell us about yours.
+        </p>
+        <a
+          href={`mailto:${CONTACT}?subject=DibsInbox%20access`}
+          class="mt-8 inline-block rounded-lg bg-brand px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark"
+        >
+          Request access
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-neutral-200 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-neutral-500 dark:border-neutral-800">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5">
+      <span class="flex items-center gap-2"><Logo class="size-5" /> © {new Date().getFullYear()} DibsInbox</span>
+      <a href={`mailto:${CONTACT}`} class="hover:text-neutral-900 dark:hover:text-white">{CONTACT}</a>
+      <a href={APP_URL} class="ml-auto hover:text-neutral-900 dark:hover:text-white">Sign in →</a>
+    </div>
+  </footer>
+</Base>

@@ -8,6 +8,8 @@ DibsInbox runs as one Docker Compose stack on a single server. Two ways to run i
 
 Either way you also need **Resend** for email: see [Email with Resend](../email-resend.md).
 
+The public landing page (`landing/`) is deployed separately: see [Landing page](landing.md).
+
 ## What runs
 
 `compose.prod.yml` defines:

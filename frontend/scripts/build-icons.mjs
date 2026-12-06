@@ -2,7 +2,7 @@
 // Google Chrome through playwright-core (no browser download).
 //
 //   npm run icons
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,6 +11,9 @@ import { chromium } from 'playwright-core'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const brand = path.join(root, '..', 'docs', 'brand')
 const out = path.join(root, 'public')
+// The landing page (../landing) uses the same icons.
+const landing = path.join(root, '..', 'landing', 'public')
+const LANDING_FILES = ['favicon.svg', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']
 
 const ICONS = [
   { source: 'icon.svg', file: 'favicon-32.png', size: 32 },
@@ -66,3 +69,5 @@ try {
 } finally {
   await browser.close()
 }
+for (const file of LANDING_FILES) await copyFile(path.join(out, file), path.join(landing, file))
+console.log(`landing/public: ${LANDING_FILES.join(', ')}`)
