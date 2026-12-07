@@ -1,0 +1,30 @@
+# DibsInbox
+
+> DibsInbox is a shared inbox for small teams that answer customer email together: a simpler Help Scout alternative, built to work with AI. Claude connects through the DibsInbox MCP connector to triage, tag, summarise and draft replies in the same inbox as the team.
+
+DibsInbox is invitation-only for now. To request access, email request-access@dibsinbox.com.
+
+## What it does
+
+- One shared inbox for support@, billing@ and other addresses. Email is forwarded in; replies go out from the team's own address, threaded into the customer's conversation.
+- Assignment ("assign to me", assigned, unassigned), so two people don't answer the same customer. Live presence shows who is viewing or replying.
+- Internal notes with @mentions, tags, snooze, saved replies, drafts and keyboard shortcuts.
+- Sign-in with a one-time email link or Google; access by invitation. Light and dark themes; works on phones.
+- An activity log that records who did what, including actions taken by Claude ("Maya via Claude").
+
+## Claude and MCP
+
+- DibsInbox runs a remote MCP (Model Context Protocol) server. Users add it in Claude (claude.ai, desktop or mobile) as a custom connector and sign in with OAuth, choosing one workspace and approving what Claude may do.
+- Permissions: read conversations; assign, tag, set status, add notes and draft replies; and, only if a workspace admin allows it, send replies.
+- Draft first: by default Claude saves drafts for a teammate to review and send.
+- Connected apps never get admin rights, and users can disconnect them at any time.
+
+## What it is not
+
+- Not a knowledge base or live-chat tool. DibsInbox focuses on shared email.
+
+## Links
+
+- [Home page](https://dibsinbox.com/): overview, features and FAQ
+- [Sign in](https://app.dibsinbox.com/): the web app
+- Contact: support@dibsinbox.com

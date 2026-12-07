@@ -3,6 +3,7 @@ import Logo from '../components/Logo.astro'
 import Base from '../layouts/Base.astro'
 
 const APP_URL = import.meta.env.PUBLIC_APP_URL ?? 'https://app.dibsinbox.com'
+const SITE = Astro.site?.href ?? 'https://dibsinbox.com/'
 const CONTACT = 'support@dibsinbox.com'
 // Access requests land in their own DibsInbox mailbox.
 const REQUEST_ACCESS = 'request-access@dibsinbox.com'
@@ -25,7 +26,7 @@ const features = [
   },
   {
     title: 'Claude as a teammate',
-    body: 'Connect Claude and ask it to triage, summarise, tag or draft replies. It works through the same inbox, its drafts wait for a person to send, and every action is in the activity log.',
+    body: 'Connect Claude through the MCP connector and ask it to triage, summarise, tag or draft replies. It works in the same inbox, its drafts wait for a person to send, and every action is in the activity log.',
     icon: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z',
   },
   {
@@ -57,12 +58,32 @@ const steps = [
 
 const faqs = [
   {
+    q: 'Who is DibsInbox for?',
+    a: 'Small teams that answer customer email together from a shared address such as support@, hello@ or billing@: shops, agencies, startups, clubs. If you are juggling cc chains, forwarded threads or a shared email login, a shared inbox fixes that.',
+  },
+  {
+    q: 'Is DibsInbox a Help Scout alternative?',
+    a: 'Yes, for teams whose main need is a shared email inbox. It covers the core of a Help Scout–style helpdesk: one inbox for your support addresses, assignment, internal notes, tags, snooze and saved replies. It does not include a knowledge base or live chat. What is different is that it is built for AI from the start: Claude can work in the inbox alongside your team.',
+  },
+  {
+    q: 'How does DibsInbox work with Claude?',
+    a: 'DibsInbox runs an MCP server (Model Context Protocol, the open standard Claude uses to connect to other apps). Add it in Claude as a custom connector, sign in, and approve what Claude may do. Then ask things like "What\'s unassigned in Support? Take the oldest one and draft a reply." It works in claude.ai, the Claude desktop app and Claude on mobile.',
+  },
+  {
+    q: 'What can Claude see and do in our inbox?',
+    a: 'Only what the person who connected it approves, in one workspace: read conversations and, if allowed, assign, tag, add notes and draft replies. Connected apps never get admin rights. Every action shows in the activity log as, for example, "Maya via Claude", and you can disconnect at any time.',
+  },
+  {
     q: 'Do my customers see anything different?',
     a: 'No. They keep writing to your usual address, and replies come from it too, threaded into their existing conversation.',
   },
   {
     q: 'Can Claude send emails on its own?',
     a: 'Not by default. Claude saves drafts for a teammate to review and send. A workspace admin can allow sending from connected apps, and can turn it off again at any time.',
+  },
+  {
+    q: 'Do we need to change our email provider?',
+    a: 'No. Keep your domain and email provider, and set your support address to forward to the address DibsInbox gives your mailbox. Replies go out from your own address.',
   },
   {
     q: 'How do people sign in?',
@@ -73,17 +94,61 @@ const faqs = [
     a: `DibsInbox is invitation-only for now. Email ${REQUEST_ACCESS} and tell us a little about your team.`,
   },
 ]
+
+const organization = {
+  '@type': 'Organization',
+  '@id': `${SITE}#organization`,
+  name: 'DibsInbox',
+  url: SITE,
+  logo: new URL('/icon-512.png', SITE).href,
+  email: CONTACT,
+}
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    organization,
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE}#website`,
+      name: 'DibsInbox',
+      url: SITE,
+      publisher: { '@id': organization['@id'] },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'DibsInbox',
+      url: SITE,
+      applicationCategory: 'BusinessApplication',
+      applicationSubCategory: 'Shared inbox, help desk',
+      operatingSystem: 'Web',
+      description:
+        'A shared inbox for small teams that answer customer email together, with an MCP connector so Claude can triage, tag and draft replies alongside the team.',
+      featureList: features.map((f) => f.title),
+      image: new URL('/og-image.png', SITE).href,
+      publisher: { '@id': organization['@id'] },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+}
 ---
 
 <Base
-  title="DibsInbox: the shared inbox where your team and Claude work together"
-  description="A shared team inbox for support@ and friends. Assign conversations, leave notes, avoid double replies, and let Claude help draft and triage."
+  title="DibsInbox: shared inbox for small teams, with Claude"
+  description="A shared inbox for small teams that works with Claude. Assign conversations, leave notes, skip double replies, and let AI draft replies through MCP."
 >
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <header class="sticky top-0 z-10 border-b border-neutral-200/70 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
     <nav class="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <a href="/" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
         <Logo class="size-7" />
-        <span><span class="text-brand">Dibs</span>Inbox</span>
+        <span><span class="text-brand-dark dark:text-brand">Dibs</span>Inbox</span>
       </a>
       <div class="ml-auto hidden items-center gap-6 text-sm text-neutral-600 sm:flex dark:text-neutral-400">
         <a href="#features" class="hover:text-neutral-900 dark:hover:text-white">Features</a>
@@ -104,10 +169,10 @@ const faqs = [
     <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 md:grid-cols-2 md:pt-24">
       <div>
         <p class="mb-4 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand-dark dark:text-orange-300">
-          Shared inbox · Claude connector
+          Shared inbox · Claude MCP connector
         </p>
         <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          The team inbox where everyone <span class="text-brand">calls dibs</span>, Claude included.
+          The shared inbox for small teams, with <span class="text-brand">Claude</span> on the team.
         </h1>
         <p class="mt-5 max-w-xl text-lg text-pretty text-neutral-600 dark:text-neutral-400">
           Bring support@, billing@ and friends into one place. Claim conversations, talk it over in
@@ -116,7 +181,7 @@ const faqs = [
         <div class="mt-8 flex flex-wrap gap-3">
           <a
             href={`mailto:${REQUEST_ACCESS}?subject=DibsInbox%20access`}
-            class="rounded-lg bg-brand px-5 py-2.5 font-medium text-white shadow-sm hover:bg-brand-dark"
+            class="rounded-lg bg-brand-dark px-5 py-2.5 font-medium text-white shadow-sm hover:bg-brand-dark/90"
           >
             Request access
           </a>
@@ -133,7 +198,7 @@ const faqs = [
       <div class="relative" aria-hidden="true">
         <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-brand/20 via-orange-200/20 to-transparent blur-2xl dark:from-brand/25 dark:via-orange-900/10"></div>
         <div class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
-          <div class="flex items-center gap-2 border-b border-neutral-200 px-4 py-2.5 text-xs text-neutral-500 dark:border-neutral-800">
+          <div class="flex items-center gap-2 border-b border-neutral-200 px-4 py-2.5 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
             <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
             <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
             <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
@@ -142,7 +207,7 @@ const faqs = [
           <ul class="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
             <li class="flex items-start gap-3 px-4 py-3">
               <div class="min-w-0 flex-1">
-                <div class="flex justify-between gap-2"><b class="font-medium">Jordan Lee</b><span class="text-xs text-neutral-500">2m</span></div>
+                <div class="flex justify-between gap-2"><b class="font-medium">Jordan Lee</b><span class="text-xs text-neutral-600 dark:text-neutral-400">2m</span></div>
                 <div class="truncate">Order #4821 hasn't arrived</div>
                 <div class="mt-1 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
                   <span class="size-1.5 animate-pulse rounded-full bg-amber-500"></span> Maya is replying…
@@ -151,10 +216,10 @@ const faqs = [
             </li>
             <li class="flex items-start gap-3 bg-brand/5 px-4 py-3">
               <div class="min-w-0 flex-1">
-                <div class="flex justify-between gap-2"><b class="font-medium">Alex Kim</b><span class="text-xs text-neutral-500">8m</span></div>
+                <div class="flex justify-between gap-2"><b class="font-medium">Alex Kim</b><span class="text-xs text-neutral-600 dark:text-neutral-400">8m</span></div>
                 <div class="truncate">Wrong helmet size, can I exchange it?</div>
                 <div class="mt-1.5 flex flex-wrap gap-1.5 text-xs">
-                  <span class="rounded bg-orange-500/15 px-1.5 py-0.5 text-orange-700 dark:text-orange-300">returns</span>
+                  <span class="rounded bg-orange-500/15 px-1.5 py-0.5 text-orange-800 dark:text-orange-300">returns</span>
                   <span class="rounded bg-neutral-500/15 px-1.5 py-0.5">Assigned to Priya</span>
                 </div>
               </div>
@@ -172,6 +237,21 @@ const faqs = [
             </li>
           </ul>
         </div>
+      </div>
+    </section>
+
+    <!-- What it is, in a paragraph search engines and AI assistants can quote -->
+    <section id="what" class="scroll-mt-14 border-t border-neutral-200 py-16 dark:border-neutral-800">
+      <div class="mx-auto max-w-3xl px-5">
+        <h2 class="text-2xl font-semibold tracking-tight">What is DibsInbox?</h2>
+        <p class="mt-4 text-lg text-pretty text-neutral-700 dark:text-neutral-300">
+          DibsInbox is a shared inbox for small teams that answer customer email together: a
+          simpler Help Scout alternative, built to work with AI. Email to support@, billing@ and
+          your other addresses lands in one place, where teammates assign conversations, leave
+          internal notes and reply from your usual address. Claude connects through the DibsInbox
+          MCP connector, so it can triage, tag, summarise and draft replies in the same inbox, with
+          a person reviewing drafts before anything is sent.
+        </p>
       </div>
     </section>
 
@@ -208,7 +288,7 @@ const faqs = [
           {
             steps.map((s, i) => (
               <li>
-                <span class="flex size-9 items-center justify-center rounded-full bg-brand font-semibold text-white">{i + 1}</span>
+                <span class="flex size-9 items-center justify-center rounded-full bg-brand-dark font-semibold text-white">{i + 1}</span>
                 <h3 class="mt-4 font-semibold">{s.title}</h3>
                 <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">{s.body}</p>
               </li>
@@ -221,14 +301,14 @@ const faqs = [
     <!-- FAQ -->
     <section id="faq" class="scroll-mt-14 border-t border-neutral-200 bg-neutral-50 py-20 dark:border-neutral-800 dark:bg-neutral-900/40">
       <div class="mx-auto max-w-3xl px-5">
-        <h2 class="text-3xl font-semibold tracking-tight">Questions</h2>
+        <h2 class="text-3xl font-semibold tracking-tight">Frequently asked questions</h2>
         <div class="mt-8 divide-y divide-neutral-200 dark:divide-neutral-800">
           {
             faqs.map((f) => (
               <details class="group py-4">
                 <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                   {f.q}
-                  <span class="text-neutral-400 transition group-open:rotate-45">+</span>
+                  <span class="inline-block text-neutral-600 transition group-open:rotate-45 dark:text-neutral-400" aria-hidden="true">+</span>
                 </summary>
                 <p class="mt-3 text-neutral-600 dark:text-neutral-400">{f.a}</p>
               </details>
@@ -248,7 +328,7 @@ const faqs = [
         </p>
         <a
           href={`mailto:${REQUEST_ACCESS}?subject=DibsInbox%20access`}
-          class="mt-8 inline-block rounded-lg bg-brand px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark"
+          class="mt-8 inline-block rounded-lg bg-brand-dark px-6 py-3 font-medium text-white shadow-sm hover:bg-brand-dark/90"
         >
           Request access
         </a>
@@ -256,7 +336,7 @@ const faqs = [
     </section>
   </main>
 
-  <footer class="border-t border-neutral-200 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-neutral-500 dark:border-neutral-800">
+  <footer class="border-t border-neutral-200 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5">
       <span class="flex items-center gap-2"><Logo class="size-5" /> © {new Date().getFullYear()} DibsInbox</span>
       <a href={`mailto:${CONTACT}`} class="hover:text-neutral-900 dark:hover:text-white">{CONTACT}</a>

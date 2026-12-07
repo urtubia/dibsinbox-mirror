@@ -3,10 +3,10 @@ import Logo from '../components/Logo.astro'
 import Base from '../layouts/Base.astro'
 ---
 
-<Base title="Page not found · DibsInbox" description="This page doesn't exist.">
+<Base title="Page not found · DibsInbox" description="This page doesn't exist." noindex>
   <main class="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center">
     <Logo class="size-12" />
     <h1 class="text-2xl font-semibold">Page not found</h1>
-    <a href="/" class="text-brand hover:underline">Back to the home page</a>
+    <a href="/" class="text-brand-dark hover:underline dark:text-brand">Back to the home page</a>
   </main>
 </Base>

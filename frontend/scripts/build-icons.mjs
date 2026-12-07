@@ -23,6 +23,12 @@ const ICONS = [
   { source: 'icon-maskable.svg', file: 'icon-maskable-512.png', size: 512 },
 ]
 
+// Images only the landing page uses, rendered straight into landing/public.
+const LANDING_IMAGES = [
+  // Link previews (Open Graph / X): 1200×630 is what Slack, X, LinkedIn and others expect.
+  { source: 'og-image.svg', file: 'og-image.png', width: 1200, height: 630 },
+]
+
 // Sizes packed into favicon.ico (PNG-compressed entries, supported by every current browser).
 // Crawlers such as Google's favicon service ask for /favicon.ico first.
 const ICO_SIZES = [16, 32, 48]
@@ -50,11 +56,11 @@ function ico(pngs) {
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 })
-  const render = async (source, size) => {
+  const render = async (source, size, height = size) => {
     const svg = await readFile(path.join(brand, source), 'utf8')
-    await page.setViewportSize({ width: size, height: size })
+    await page.setViewportSize({ width: size, height })
     await page.setContent(
-      `<style>html,body{margin:0;overflow:hidden;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
+      `<style>html,body{margin:0;overflow:hidden;background:transparent}svg{display:block;width:${size}px;height:${height}px}</style>${svg}`,
     )
     return page.locator('svg').screenshot({ omitBackground: true })
   }
@@ -66,6 +72,10 @@ try {
   for (const size of ICO_SIZES) pngs.push({ size, data: await render('icon.svg', size) })
   await writeFile(path.join(out, 'favicon.ico'), ico(pngs))
   console.log(`public/favicon.ico (${ICO_SIZES.join(', ')}) ← docs/brand/icon.svg`)
+  for (const { source, file, width, height } of LANDING_IMAGES) {
+    await writeFile(path.join(landing, file), await render(source, width, height))
+    console.log(`landing/public/${file} (${width}×${height}) ← docs/brand/${source}`)
+  }
 } finally {
   await browser.close()
 }

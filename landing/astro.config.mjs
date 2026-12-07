@@ -9,5 +9,7 @@ const site = process.env.SITE_URL || 'https://dibsinbox.com'
 export default defineConfig({
   site,
   integrations: [sitemap()],
+  // The stylesheet is small: inlining it removes a render-blocking request (Lighthouse, #102).
+  build: { inlineStylesheets: 'always' },
   vite: { plugins: [tailwindcss()] },
 })

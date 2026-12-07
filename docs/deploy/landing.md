@@ -57,5 +57,17 @@ npm run build      # what the container runs
 ```
 
 The content is in `src/pages/index.astro` (the feature, step and FAQ lists are at the top of
-the file). Icons come from `docs/brand/`: `cd frontend && npm run icons` regenerates them for
-both the app and the landing page.
+the file). Icons and the link preview image come from `docs/brand/`: `cd frontend && npm run
+icons` regenerates them for both the app and the landing page.
+
+**Search engines and AI assistants.** Keep these in step with the page when the product changes:
+
+- the structured data (schema.org JSON-LD) at the top of `index.astro`: the FAQ part is built
+  from the `faqs` list, so it follows automatically;
+- `public/llms.txt`, a plain-text summary for AI assistants;
+- the title and description, which target the keywords agreed in #102 ("shared inbox for small
+  teams", "Help Scout alternative", "shared inbox with Claude/AI", "MCP helpdesk").
+
+To check after a deploy: Google's [Rich Results Test](https://search.google.com/test/rich-results),
+the [Schema Markup Validator](https://validator.schema.org/) and
+[PageSpeed Insights](https://pagespeed.web.dev/).

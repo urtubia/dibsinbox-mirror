@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <title>DibsInbox: the shared inbox for small teams, with Claude on the team</title>
+  <rect width="1200" height="630" fill="#FFFFFF"/>
+  <!-- the icon (icon.svg), 220px -->
+  <g transform="translate(96 150) scale(0.4297)">
+    <rect width="512" height="512" rx="112" fill="#E85E00"/>
+    <rect x="108" y="142" width="240" height="60" rx="30" fill="#A94400"/>
+    <rect x="164" y="226" width="240" height="60" rx="30" fill="#FFFFFF"/>
+    <rect x="108" y="310" width="240" height="60" rx="30" fill="#A94400"/>
+  </g>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="364" y="245" font-size="96" font-weight="700" letter-spacing="-2" fill="#171717"><tspan fill="#E85E00">Dibs</tspan>Inbox</text>
+    <text x="368" y="320" font-size="40" font-weight="500" fill="#404040">The shared inbox for small teams,</text>
+    <text x="368" y="372" font-size="40" font-weight="500" fill="#404040">with Claude on the team.</text>
+  </g>
+  <rect y="520" width="1200" height="110" fill="#E85E00"/>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="34" fill="#FFFFFF">
+    <text x="96" y="587" font-weight="600">dibsinbox.com</text>
+    <text x="1104" y="587" font-weight="500" text-anchor="end">Assign · Notes · Drafts · MCP connector</text>
+  </g>
+</svg>
