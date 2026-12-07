@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Forgejo helper for this repo: issues, PRs and authenticated git, using the token in .env.
+
+Reads FORGEJO_KEY (an access token) and FORGEJO_REPO (https://host/owner/repo) from the
+repository's .env. The token is sent only in request headers, never printed or put in a URL.
+
+  fj issues [--state open|closed|all]           list issues (number, state, milestone, title)
+  fj show N                                     an issue with its labels and comments
+  fj new "title" --body-file F [--labels a,b] [--milestone "M4 Web app"]
+  fj start N                                    status/in-progress, assign to the token's user
+  fj comment N "text"
+  fj pr N BRANCH "title" --body-file F          PR into main ("Closes #N" added), status/in-review
+  fj merge PR N "summary"                       squash-merge, status/done, comment, close the issue
+  fj close N "summary"                          close an issue without a PR
+  fj git ARGS...                                run git with the token (push, pull, fetch)
+  fj api METHOD PATH [JSON]                     raw API call; PATH is relative to the repo
+                                                unless it starts with / (e.g. /user)
+"""
+
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+STATUSES = [
+    "status/todo",
+    "status/in-progress",
+    "status/in-review",
+    "status/blocked",
+    "status/done",
+]
+
+
+def load_env() -> dict[str, str]:
+    env: dict[str, str] = {}
+    path = ROOT / ".env"
+    if path.exists():
+        for line in path.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.split(" #")[0].strip().strip('"').strip("'")
+    env.update({k: v for k, v in os.environ.items() if k.startswith("FORGEJO_")})
+    if not env.get("FORGEJO_KEY") or not env.get("FORGEJO_REPO"):
+        sys.exit("Set FORGEJO_KEY and FORGEJO_REPO in .env (see .env.example and AGENTS.md).")
+    return env
+
+
+ENV = load_env()
+_repo_url = ENV["FORGEJO_REPO"].rstrip("/").removesuffix(".git")
+HOST = _repo_url.rsplit("/", 2)[0]
+OWNER_REPO = "/".join(_repo_url.rsplit("/", 2)[1:])
+API = f"{HOST}/api/v1"
+
+
+def call(method: str, path: str, body=None):
+    url = API + (path if path.startswith("/") else f"/repos/{OWNER_REPO}/{path}")
+    req = urllib.request.Request(
+        url,
+        method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={
+            "Authorization": f"token {ENV['FORGEJO_KEY']}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Cloudflare in front of the server rejects Python's default User-Agent.
+            "User-Agent": "dibsinbox-fj/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read().decode()
+    except urllib.error.HTTPError as e:
+        sys.exit(f"{method} {url} -> {e.code}: {e.read().decode()[:500]}")
+    return json.loads(raw) if raw.strip() else None
+
+
+def labels_by_name() -> dict[str, int]:
+    return {lb["name"]: lb["id"] for lb in call("GET", "labels?limit=100")}
+
+
+def set_status(n: str, status: str) -> None:
+    ids = labels_by_name()
+    current = [lb["name"] for lb in call("GET", f"issues/{n}/labels")]
+    keep = [ids[x] for x in current if x not in STATUSES] + [ids[status]]
+    call("PUT", f"issues/{n}/labels", {"labels": keep})
+
+
+def opt(args: list[str], name: str, default=None):
+    if name in args:
+        i = args.index(name)
+        value = args[i + 1]
+        del args[i : i + 2]
+        return value
+    return default
+
+
+def main(argv: list[str]) -> None:
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    cmd, args = argv[0], argv[1:]
+
+    if cmd == "git":
+        # Pass the header through git's environment config, so it isn't in the process list.
+        env = os.environ | {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.extraHeader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: token {ENV['FORGEJO_KEY']}",
+        }
+        sys.exit(subprocess.run(["git", *args], env=env).returncode)
+
+    if cmd == "api":
+        body = json.loads(args[2]) if len(args) > 2 else None
+        print(json.dumps(call(args[0], args[1], body), indent=1))
+    elif cmd == "issues":
+        state = opt(args, "--state", "open")
+        page = 1
+        while batch := call("GET", f"issues?type=issues&state={state}&limit=50&page={page}"):
+            for i in batch:
+                ms = (i.get("milestone") or {}).get("title", "-")
+                print(f"#{i['number']:<4} {i['state']:<6} {ms:<14} {i['title']}")
+            page += 1
+    elif cmd == "show":
+        i = call("GET", f"issues/{args[0]}")
+        print(f"#{i['number']} [{i['state']}] {i['title']}")
+        print("labels:", ", ".join(lb["name"] for lb in i["labels"]) or "-")
+        print("milestone:", (i.get("milestone") or {}).get("title", "-"))
+        print("\n" + (i["body"] or ""))
+        for c in call("GET", f"issues/{args[0]}/comments"):
+            print(f"\n--- {c['user']['login']} · {c['created_at']}\n{c['body']}")
+    elif cmd == "new":
+        body = Path(opt(args, "--body-file")).read_text()
+        names = [x for x in (opt(args, "--labels", "") or "").split(",") if x]
+        milestone = opt(args, "--milestone")
+        ids = labels_by_name()
+        data = {"title": args[0], "body": body, "labels": [ids[x] for x in names + ["status/todo"]]}
+        if milestone:
+            ms = {m["title"]: m["id"] for m in call("GET", "milestones?state=all&limit=100")}
+            data["milestone"] = ms[milestone]
+        print(call("POST", "issues", data)["number"])
+    elif cmd == "start":
+        n = args[0]
+        set_status(n, "status/in-progress")
+        call("PATCH", f"issues/{n}", {"assignees": [call("GET", "/user")["login"]]})
+        call("POST", f"issues/{n}/comments", {"body": "Picking this up."})
+    elif cmd == "comment":
+        call("POST", f"issues/{args[0]}/comments", {"body": args[1]})
+    elif cmd == "pr":
+        body = Path(opt(args, "--body-file")).read_text()
+        n, branch, title = args[:3]
+        if f"#{n}" not in body:
+            body = f"Closes #{n}\n\n{body}"
+        pr = call("POST", "pulls", {"base": "main", "head": branch, "title": title, "body": body})
+        set_status(n, "status/in-review")
+        call("POST", f"issues/{n}/comments", {"body": f"PR opened: #{pr['number']}"})
+        print(pr["number"])
+    elif cmd == "merge":
+        pr, n, summary = args[:3]
+        call("POST", f"pulls/{pr}/merge", {"Do": "squash", "delete_branch_after_merge": True})
+        set_status(n, "status/done")
+        call("POST", f"issues/{n}/comments", {"body": f"Done, merged in #{pr}.\n\n{summary}"})
+        call("PATCH", f"issues/{n}", {"state": "closed"})
+    elif cmd == "close":
+        n, summary = args[:2]
+        set_status(n, "status/done")
+        call("POST", f"issues/{n}/comments", {"body": summary})
+        call("PATCH", f"issues/{n}", {"state": "closed"})
+    else:
+        sys.exit(f"Unknown command: {cmd}. Run fj --help.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

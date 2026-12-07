@@ -110,6 +110,14 @@ cd landing && npm run build
 - **Issues** live on Forgejo: `https://git.littleapp.top/urtubia/dibsinbox`. Labels:
   `type/feature|chore|research`, `area/backend|frontend|mcp|email|auth|infra`,
   `status/todo|in-progress|in-review|done|blocked`. Milestones M0–M5 and Research.
+- **Access:** a Forgejo access token lives in `.env` as `FORGEJO_KEY`, with
+  `FORGEJO_REPO=https://git.littleapp.top/urtubia/dibsinbox`. If it's missing, ask the user for
+  one; don't go looking elsewhere. Never print the token, pass it on a command line, or put it
+  in a remote URL. SSH to the server isn't reachable; the remote is HTTPS.
+- Use `scripts/forgejo/fj` (run `scripts/forgejo/fj --help`) for issues and PRs (`issues`, `show`,
+  `new`, `start`, `comment`, `pr`, `merge`, `close`) and for authenticated git:
+  `scripts/forgejo/fj git push -u origin <branch>`, `scripts/forgejo/fj git pull`. It reads `.env`
+  and sends the token only in headers.
 - When asked to "make a ticket", write it so someone else could pick it up: current state, a
   proposal, and "done when". **Making a ticket is not permission to start it**; wait to be asked.
 - One branch per issue: `feat/<n>-slug`, `fix/<n>-slug` or `chore/<slug>`. Set the issue to
