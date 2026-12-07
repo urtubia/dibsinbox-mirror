@@ -26,9 +26,12 @@ Claude: [docs/mcp.md](docs/mcp.md).
 ```
 backend/    FastAPI app (api, mcp, services, models, email, auth), Alembic
 frontend/   Vite + React + TypeScript SPA
+landing/    public site (dibsinbox.com), static Astro, deployed separately
 compose.yaml (dev) / compose.prod.yml + compose.vps.yml (production; Caddy config in frontend/Caddyfile)
 docs/       user manual, deployment, email, MCP
 ```
+
+Working on the code (people or agents): see [AGENTS.md](AGENTS.md) for conventions and workflow.
 
 ## Quick start (dev)
 
