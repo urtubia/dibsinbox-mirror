@@ -66,7 +66,8 @@ icons` regenerates them for both the app and the landing page.
   from the `faqs` list, so it follows automatically;
 - `public/llms.txt`, a plain-text summary for AI assistants;
 - the title and description, which target the keywords agreed in #102 ("shared inbox for small
-  teams", "Help Scout alternative", "shared inbox with Claude/AI", "MCP helpdesk").
+  teams", "shared inbox with Claude/AI", "MCP helpdesk"). Don't name or compare against other
+  products in public copy (#105).
 
 To check after a deploy: Google's [Rich Results Test](https://search.google.com/test/rich-results),
 the [Schema Markup Validator](https://validator.schema.org/) and

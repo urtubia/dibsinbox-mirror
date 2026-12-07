@@ -1,6 +1,6 @@
 # DibsInbox
 
-> DibsInbox is a shared inbox for small teams that answer customer email together: a simpler Help Scout alternative, built to work with AI. Claude connects through the DibsInbox MCP connector to triage, tag, summarise and draft replies in the same inbox as the team.
+> DibsInbox is a shared inbox for small teams that answer customer email together, built to work with AI from the start. Claude connects through the DibsInbox MCP connector to triage, tag, summarise and draft replies in the same inbox as the team.
 
 DibsInbox is invitation-only for now. To request access, email request-access@dibsinbox.com.
 

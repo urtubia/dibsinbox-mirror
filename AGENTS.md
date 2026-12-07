@@ -5,9 +5,9 @@ this file covers how we work and the things that are easy to get wrong.
 
 ## What this is
 
-DibsInbox is a shared team inbox (Help Scout–style) that is **AI-first**: almost everything a
-person can do in the web app, Claude can do through the MCP connector. Product decisions live in
-the Notion page *DibsInbox — Product & Technical Plan*; work is tracked as Forgejo issues.
+DibsInbox is a shared team inbox that is **AI-first**: almost everything a person can do in the
+web app, Claude can do through the MCP connector. Product decisions live in the Notion page
+*DibsInbox — Product & Technical Plan*; work is tracked as Forgejo issues.
 
 Principles that shape the code:
 
